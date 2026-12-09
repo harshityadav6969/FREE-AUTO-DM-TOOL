@@ -105,9 +105,13 @@ async function exchangeCode(code: string, redirectUri: string) {
   }
   const parsed = parseTokenPayload(data);
   if (!parsed.token) return { ok: false as const, meta: data };
+  // Instagram user ids exceed JavaScript's safe integer range, so JSON.parse
+  // rounds them. Read the exact digits from the raw response instead.
+  const exactId = raw.match(/"user_id"\s*:\s*"?(\d+)/)?.[1];
+  if (exactId) parsed.instagramId = exactId;
   // Log what Instagram granted (never the token) to diagnose permission issues.
   const row = ((data as { data?: Array<Record<string, unknown>> }).data?.[0] || data) as Record<string, unknown>;
-  console.log("[ig-exchange] granted", JSON.stringify({ user_id: row.user_id, permissions: row.permissions }));
+  console.log("[ig-exchange] granted", JSON.stringify({ user_id: parsed.instagramId, permissions: row.permissions }));
 
   const longLived = await exchangeForLongLivedToken(parsed.token);
   if (!longLived.ok) {
