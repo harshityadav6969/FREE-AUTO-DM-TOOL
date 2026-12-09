@@ -105,6 +105,9 @@ async function exchangeCode(code: string, redirectUri: string) {
   }
   const parsed = parseTokenPayload(data);
   if (!parsed.token) return { ok: false as const, meta: data };
+  // Log what Instagram granted (never the token) to diagnose permission issues.
+  const row = ((data as { data?: Array<Record<string, unknown>> }).data?.[0] || data) as Record<string, unknown>;
+  console.log("[ig-exchange] granted", JSON.stringify({ user_id: row.user_id, permissions: row.permissions }));
 
   const longLived = await exchangeForLongLivedToken(parsed.token);
   if (!longLived.ok) {
