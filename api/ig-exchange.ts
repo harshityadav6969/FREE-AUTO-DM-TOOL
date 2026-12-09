@@ -1,6 +1,6 @@
 import { exchangeForLongLivedToken, parseTokenPayload } from "./_lib/igTokens.js";
 
-export const config = { runtime: "nodejs", maxDuration: 10 };
+export const config = { runtime: "nodejs", maxDuration: 25 };
 
 const CANONICAL_REDIRECT = "https://free-auto-dm-tool.vercel.app/";
 
@@ -93,7 +93,7 @@ async function exchangeCode(code: string, redirectUri: string) {
       redirect_uri: redirectUri,
       code,
     }),
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(8000),
   });
   const raw = await res.text();
   console.log("[ig-exchange] short-lived status", res.status, redirectUri);
@@ -108,11 +108,19 @@ async function exchangeCode(code: string, redirectUri: string) {
 
   const longLived = await exchangeForLongLivedToken(parsed.token);
   if (!longLived.ok) {
-    console.error("[ig-exchange] long-lived exchange failed", JSON.stringify(longLived.error));
+    // The short-lived token (1 hour) still works. Connect with it rather
+    // than failing; the daily refresh job upgrades it to a 60-day token.
+    console.error("[ig-exchange] long-lived exchange failed, using short-lived token", JSON.stringify(longLived.error));
     return {
-      ok: false as const,
-      incomplete: true as const,
-      meta: longLived.error,
+      ok: true as const,
+      parsed: {
+        token: parsed.token,
+        instagramId: parsed.instagramId,
+        expiresIn: 3600,
+        tokenType: "short-lived" as const,
+        warning: "Connected with a 1-hour token; it will be upgraded automatically.",
+        longLivedError: longLived.error,
+      },
     };
   }
 

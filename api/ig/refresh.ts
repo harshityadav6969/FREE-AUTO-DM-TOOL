@@ -1,7 +1,7 @@
 import { getAdmin } from "../_lib/firebaseAdmin.js";
-import { refreshLongLivedToken } from "../_lib/igTokens.js";
+import { exchangeForLongLivedToken, refreshLongLivedToken } from "../_lib/igTokens.js";
 
-export const config = { runtime: "nodejs", maxDuration: 10 };
+export const config = { runtime: "nodejs", maxDuration: 60 };
 
 export default async function handler(req: any, res: any) {
   const json = (status: number, payload: unknown) => {
@@ -34,7 +34,9 @@ export default async function handler(req: any, res: any) {
   for (const doc of snap.docs) {
     const token = String(doc.data().pageAccessToken || "");
     if (!token) continue;
-    const result = await refreshLongLivedToken(token);
+    // Short-lived tokens can't be refreshed; upgrade them instead.
+    let result = await refreshLongLivedToken(token);
+    if (!result.ok) result = await exchangeForLongLivedToken(token);
     if (!result.ok) {
       failed += 1;
       continue;

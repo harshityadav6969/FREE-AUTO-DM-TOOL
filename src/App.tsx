@@ -80,7 +80,12 @@ function IgRootCallback() {
         const details = (data as { details?: unknown; error?: unknown } | null) || {};
         const nested = details.details as { error_message?: string; error_type?: string; error?: unknown; message?: string } | undefined;
         const topError = details.error;
+        const metaError =
+          nested?.error && typeof nested.error === "object" && "message" in nested.error
+            ? String((nested.error as { message?: string }).message || "")
+            : "";
         const message =
+          metaError ||
           nested?.error_message ||
           nested?.error_type ||
           nested?.message ||

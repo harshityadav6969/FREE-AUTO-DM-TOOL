@@ -1,4 +1,4 @@
-import { isExpiredTokenError, refreshLongLivedToken } from "../_lib/igTokens.js";
+import { exchangeForLongLivedToken, isExpiredTokenError, refreshLongLivedToken } from "../_lib/igTokens.js";
 
 export const config = { runtime: "nodejs", maxDuration: 20 };
 
@@ -151,7 +151,9 @@ export default async function handler(req: any, res: any) {
     let refreshedExpiresIn = 0;
 
     if (workingToken && tokenNeedsRefresh(tokenExpiresAt)) {
-      const refreshed = await refreshLongLivedToken(workingToken);
+      let refreshed = await refreshLongLivedToken(workingToken);
+      // A short-lived (1 hour) token can't be refreshed, only upgraded.
+      if (!refreshed.ok) refreshed = await exchangeForLongLivedToken(workingToken);
       if (refreshed.ok) {
         workingToken = refreshed.token;
         refreshedToken = refreshed.token;

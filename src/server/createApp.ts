@@ -10,6 +10,8 @@ import igMeHandler from "../../api/ig/me.js";
 import igSubscribeHandler from "../../api/ig/subscribe.js";
 import igRefreshHandler from "../../api/ig/refresh.js";
 import webhookHandler from "../../api/webhook.js";
+import igMediaHandler from "../../api/ig/media.js";
+import igSearchHandler from "../../api/ig/search.js";
 
 dotenv.config({
   path: path.resolve(process.cwd(), ".env")
@@ -150,6 +152,8 @@ export function createApp() {
   app.get("/api/ig/me", vercel(igMeHandler));
   app.post("/api/ig/subscribe", vercel(igSubscribeHandler));
   app.all("/api/ig/refresh", vercel(igRefreshHandler));
+  app.all("/api/ig/media", vercel(igMediaHandler));
+  app.get("/api/ig/search", vercel(igSearchHandler));
 
   function appAccessToken() {
     return `${APP_ID}|${APP_SECRET}`;
@@ -322,103 +326,6 @@ export function createApp() {
   // Same comment/DM automation logic as the deployed Vercel function.
   app.post(["/webhook", "/api/webhook"], vercel(webhookHandler));
 
-  app.get("/api/ig/search", async (req, res) => {
-    const q = normalizeUsername(String(req.query.q || ""));
-
-    if (q.length < 1) {
-      return res.json({ accounts: [] });
-    }
-
-    const accounts: Array<{
-      username: string;
-      name: string;
-      followers: string;
-      posts: string | number;
-      profilePic: string;
-    }> = [];
-
-    const seen = new Set<string>();
-
-    const pushAccount = (account: {
-      username?: string;
-      name?: string;
-      followers?: string | number;
-      posts?: string | number;
-      profilePic?: string;
-    }) => {
-      const username = normalizeUsername(account.username || "");
-      if (!username || seen.has(username)) return;
-      seen.add(username);
-      accounts.push({
-        username,
-        name: account.name || username,
-        followers:
-          typeof account.followers === "number"
-            ? formatCount(account.followers)
-            : String(account.followers || "—"),
-        posts: account.posts ?? "—",
-        profilePic:
-          account.profilePic ||
-          `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=111827&color=fff`
-      });
-    };
-
-    pushAccount({
-      username: q,
-      name: q,
-      followers: "—",
-      posts: "—"
-    });
-
-    try {
-      if (APP_ID && APP_SECRET) {
-        const pageRes = await axios.get(
-          "https://graph.facebook.com/v21.0/pages/search",
-          {
-            params: {
-              q,
-              type: "page",
-              fields: "id,name,username,fan_count,picture.type(large)",
-              limit: 8,
-              access_token: appAccessToken()
-            },
-            timeout: 8000,
-            validateStatus: () => true
-          }
-        );
-
-        const pages = pageRes.data?.data;
-        if (Array.isArray(pages)) {
-          for (const page of pages) {
-            const username = normalizeUsername(page.username || page.name || "");
-            if (!username) continue;
-            if (
-              username.includes(q) ||
-              String(page.name || "")
-                .toLowerCase()
-                .includes(q)
-            ) {
-              pushAccount({
-                username,
-                name: page.name || username,
-                followers: page.fan_count,
-                posts: "—",
-                profilePic: page.picture?.data?.url
-              });
-            }
-          }
-        }
-      }
-    } catch (error: any) {
-      console.error(
-        "IG page search error:",
-        error.response?.data || error.message
-      );
-    }
-
-    return res.json({ accounts: accounts.slice(0, 8) });
-  });
-
   app.get("/api/auth/ig/url", async (req, res) => {
     try {
       if (!APP_ID) {
@@ -461,97 +368,6 @@ export function createApp() {
         error: "Failed to exchange Instagram code",
         details: error.response?.data || error.message
       });
-    }
-  });
-
-  async function handleIgMedia(accessToken: string, igUserId: string, after: string, limit: string) {
-    const fields =
-      "id,caption,media_type,media_product_type,media_url,permalink,thumbnail_url,timestamp,like_count,comments_count";
-    const params: Record<string, string> = {
-      fields,
-      limit: String(Math.min(Math.max(Number(limit) || 25, 1), 100)),
-      access_token: accessToken,
-    };
-    if (after) params.after = after;
-    const endpoints = [
-      "https://graph.instagram.com/v21.0/me/media",
-      igUserId ? `https://graph.instagram.com/v21.0/${encodeURIComponent(igUserId)}/media` : "",
-    ].filter(Boolean);
-
-    for (const endpoint of endpoints) {
-      const response = await axios.get(endpoint, {
-        params,
-        timeout: 18000,
-        validateStatus: () => true,
-      });
-      if (response.status === 200 && Array.isArray(response.data?.data)) {
-        const items = response.data.data.map((item: any) => {
-          const productType = String(item.media_product_type || "").toUpperCase();
-          const rawType = String(item.media_type || "").toUpperCase();
-          const isReel = productType === "REELS" || String(item.permalink || "").includes("/reel/");
-          const child = item.children?.data?.[0] || {};
-          const mediaUrl = item.media_url || item.thumbnail_url || child.media_url || child.thumbnail_url || "";
-          return {
-            id: String(item.id || ""),
-            caption: item.caption || "",
-            media_type: rawType,
-            product_type: productType,
-            kind: isReel ? "REEL" : rawType === "CAROUSEL_ALBUM" ? "CAROUSEL" : rawType === "VIDEO" ? "VIDEO" : "POST",
-            media_url: mediaUrl,
-            thumbnail_url: item.thumbnail_url || child.thumbnail_url || mediaUrl,
-            permalink: item.permalink || "",
-            timestamp: item.timestamp || "",
-            like_count: Number(item.like_count) || 0,
-            comments_count: Number(item.comments_count) || 0,
-          };
-        });
-        return {
-          data: items,
-          nextCursor: response.data.paging?.cursors?.after || "",
-          hasMore: Boolean(response.data.paging?.cursors?.after) || Boolean(response.data.paging?.next),
-        };
-      }
-    }
-    return { error: "Failed to fetch Instagram media", data: [] };
-  }
-
-  app.get("/api/ig/media", async (req, res) => {
-    const accessToken = String(req.query.accessToken || "");
-    if (!accessToken) {
-      return res.status(400).json({ error: "Missing access token", data: [] });
-    }
-    try {
-      return res.json(
-        await handleIgMedia(
-          accessToken,
-          String(req.query.igUserId || ""),
-          String(req.query.after || ""),
-          String(req.query.limit || "25")
-        )
-      );
-    } catch (error: any) {
-      console.error("IG Media Fetch Error:", error.response?.data || error.message);
-      return res.status(200).json({ error: "Failed to fetch Instagram media", data: [] });
-    }
-  });
-
-  app.post("/api/ig/media", async (req, res) => {
-    const accessToken = String(req.body?.accessToken || req.query.accessToken || "");
-    if (!accessToken) {
-      return res.status(400).json({ error: "Missing access token", data: [] });
-    }
-    try {
-      return res.json(
-        await handleIgMedia(
-          accessToken,
-          String(req.body?.igUserId || req.query.igUserId || ""),
-          String(req.body?.after || req.query.after || ""),
-          String(req.body?.limit || req.query.limit || "25")
-        )
-      );
-    } catch (error: any) {
-      console.error("IG Media Fetch Error:", error.response?.data || error.message);
-      return res.status(200).json({ error: "Failed to fetch Instagram media", data: [] });
     }
   });
 
