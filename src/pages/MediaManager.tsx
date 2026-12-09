@@ -169,7 +169,17 @@ export default function MediaManager() {
         if (res.data.expired || res.data.code === 190) {
           setFetchError('expired');
         } else if (res.data.error) {
-          setFetchError(typeof res.data.error === 'string' ? res.data.error : JSON.stringify(res.data.details || res.data.error));
+          // Include Instagram's own message and code; the generic text alone
+          // doesn't say what to fix (permissions, account type, tester...).
+          const meta = res.data.details?.error || res.data.details || {};
+          const detail =
+            typeof meta === 'string'
+              ? meta
+              : [meta.message || meta.error_message, meta.code ? `code ${meta.code}` : '', meta.error_subcode ? `subcode ${meta.error_subcode}` : '']
+                  .filter(Boolean)
+                  .join(' · ');
+          const base = typeof res.data.error === 'string' ? res.data.error : 'Failed to fetch Instagram media';
+          setFetchError(detail ? `${base}: ${detail}` : base);
         }
 
         const enriched = await enrichWithRules(rawList, account.id);
