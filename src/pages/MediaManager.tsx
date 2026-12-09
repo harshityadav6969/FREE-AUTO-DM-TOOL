@@ -20,7 +20,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { persistIgAccount, useIgAccounts } from '../lib/igAccounts';
 import { db } from '../lib/firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
+import { WORKFLOW_TEMPLATES } from '../lib/templates';
 import axios from 'axios';
 
 type MediaKind = 'ALL' | 'POST' | 'REEL' | 'VIDEO' | 'CAROUSEL';
@@ -51,19 +52,19 @@ interface Account {
 function MediaBadge({ kind }: { kind: IGMEDIA['kind'] }) {
   if (kind === 'REEL')
     return (
-      <span className="absolute top-3 left-3 flex items-center gap-1 bg-black/70 backdrop-blur-sm text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border border-white/10">
+      <span className="absolute top-3 left-3 flex items-center gap-1 bg-black/40 backdrop-blur-md text-white text-[10px] font-semibold px-2.5 py-1 rounded-full border border-white/15">
         <Film className="size-3" /> Reel
       </span>
     );
   if (kind === 'VIDEO')
     return (
-      <span className="absolute top-3 left-3 flex items-center gap-1 bg-black/70 backdrop-blur-sm text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border border-white/10">
+      <span className="absolute top-3 left-3 flex items-center gap-1 bg-black/40 backdrop-blur-md text-white text-[10px] font-semibold px-2.5 py-1 rounded-full border border-white/15">
         <Play className="size-3 fill-white" /> Video
       </span>
     );
   if (kind === 'CAROUSEL')
     return (
-      <span className="absolute top-3 left-3 flex items-center gap-1 bg-black/70 backdrop-blur-sm text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border border-white/10">
+      <span className="absolute top-3 left-3 flex items-center gap-1 bg-black/40 backdrop-blur-md text-white text-[10px] font-semibold px-2.5 py-1 rounded-full border border-white/15">
         <ImageIcon className="size-3" /> Album
       </span>
     );
@@ -120,18 +121,17 @@ export default function MediaManager() {
   const enrichWithRules = useCallback(
     async (items: IGMEDIA[], accountId: string) => {
       if (!user?.uid) return items;
-      return Promise.all(
-        items.map(async (item) => {
-          try {
-            const rulesRef = collection(db, `users/${user.uid}/accounts/${accountId}/rules`);
-            const q = query(rulesRef, where('mediaId', '==', item.id));
-            const snapshot = await getDocs(q);
-            return { ...item, ruleCount: snapshot.size };
-          } catch {
-            return { ...item, ruleCount: 0 };
-          }
-        })
-      );
+      try {
+        const snap = await getDocs(collection(db, `users/${user.uid}/accounts/${accountId}/rules`));
+        const counts = new Map<string, number>();
+        snap.docs.forEach((d) => {
+          const m = d.get('mediaId');
+          if (m && d.get('isActive') !== false) counts.set(m, (counts.get(m) || 0) + 1);
+        });
+        return items.map((item) => ({ ...item, ruleCount: counts.get(item.id) || 0 }));
+      } catch {
+        return items;
+      }
     },
     [user]
   );
@@ -230,267 +230,162 @@ export default function MediaManager() {
 
   if (ctxLoading) {
     return (
-      <div className="h-96 flex items-center justify-center">
-        <Loader2 className="size-8 text-black/30 animate-spin" />
+      <div className="flex h-96 items-center justify-center">
+        <Loader2 className="size-8 animate-spin text-muted" />
       </div>
     );
   }
 
   if (accounts.length === 0) {
     return (
-      <div className="py-24 text-center space-y-6">
-        <div className="size-20 rounded-[2.5rem] flex items-center justify-center mx-auto bg-black/5">
-          <Instagram className="size-10 text-black/20" />
+      <div className="py-24 text-center">
+        <div className="mx-auto grid size-20 place-items-center rounded-[2rem] glass">
+          <Instagram className="size-9 text-violet-2" />
         </div>
-        <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-black">No accounts linked</h2>
-          <p className="text-black/50 text-sm max-w-xs mx-auto">Connect an Instagram Business account to see your posts and reels.</p>
-        </div>
-        <button
-          onClick={() => navigate('/connect-instagram')}
-          className="bg-black text-white px-8 py-3 rounded-2xl font-bold hover:bg-black/80 transition-colors"
-        >
-          Connect Instagram
-        </button>
+        <h2 className="mt-6 font-display text-4xl">No account linked</h2>
+        <p className="mx-auto mt-2 max-w-xs text-sm text-muted">Connect an Instagram Business or Creator account to see your posts and reels.</p>
+        <button onClick={() => navigate('/connect-instagram')} className="btn-primary mt-8">Connect Instagram</button>
       </div>
     );
   }
 
+  const go = (item: IGMEDIA, template?: string) =>
+    navigate(`/automation?mediaId=${item.id}&accountId=${selectedAccount?.id}${template ? `&template=${template}` : ''}`);
+
   return (
     <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <h1 className="text-2xl font-bold text-black tracking-tight">Posts & Reels</h1>
-          <p className="text-black/45 text-sm mt-0.5">Pick a post to set up comment automation</p>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-violet-2">Your content</p>
+          <h1 className="mt-1 font-display text-5xl leading-none">Posts & Reels</h1>
+          <p className="mt-2 text-sm text-muted">Tap any reel to give it a comment-to-DM automation.</p>
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* Account picker */}
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <button
-              onClick={() => setAccountDropOpen(!accountDropOpen)}
-              className="flex items-center gap-2 bg-white border border-black/10 px-3 py-2 rounded-xl hover:bg-black/5 transition-all text-sm font-medium text-black"
-            >
-              {selectedAccount?.profilePicture && (
-                <img src={selectedAccount.profilePicture} className="size-5 rounded-full object-cover" alt="" />
-              )}
-              @{selectedAccount?.username}
-              <ChevronDown className={cn('size-4 transition-transform text-black/40', accountDropOpen && 'rotate-180')} />
+            <button onClick={() => setAccountDropOpen(!accountDropOpen)} className="chip !py-2 text-ink">
+              {selectedAccount?.profilePicture && <img src={selectedAccount.profilePicture} className="size-5 rounded-full object-cover" alt="" />}
+              @{selectedAccount?.username || 'account'}
+              {accounts.length > 1 && <ChevronDown className={cn('size-4 text-faint transition', accountDropOpen && 'rotate-180')} />}
             </button>
             <AnimatePresence>
               {accountDropOpen && accounts.length > 1 && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  className="absolute top-full mt-2 left-0 w-52 bg-white rounded-2xl border border-black/10 shadow-xl z-20 overflow-hidden"
-                >
+                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute left-0 top-full z-20 mt-2 w-56 overflow-hidden rounded-2xl border border-white/10 bg-night-2 shadow-2xl">
                   {accounts.map((a) => (
-                    <button
-                      key={a.id}
-                      onClick={() => {
-                        setSelectedAccountId(a.instagramId || a.id);
-                        setAccountDropOpen(false);
-                      }}
-                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-black/5 text-sm text-left"
-                    >
-                      {a.profilePicture && <img src={a.profilePicture} className="size-6 rounded-full" alt="" />}
-                      @{a.username}
+                    <button key={a.id} onClick={() => { setSelectedAccountId(a.instagramId || a.id); setAccountDropOpen(false); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-white/5">
+                      {a.profilePicture && <img src={a.profilePicture} className="size-6 rounded-full" alt="" />}@{a.username}
                     </button>
                   ))}
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
-
-          {/* Search */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-black/30" />
-            <input
-              type="text"
-              placeholder="Search..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="bg-white border border-black/10 text-black rounded-xl pl-9 pr-4 py-2 text-sm focus:outline-none focus:border-black/30 transition-all w-44"
-            />
+            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-faint" />
+            <input type="text" placeholder="Search captions" value={search} onChange={(e) => setSearch(e.target.value)} className="input !w-52 !rounded-full !py-2 !pl-10" />
           </div>
-
-          {/* Refresh */}
-          <button
-            onClick={() => fetchMedia()}
-            disabled={loading}
-            className="bg-white border border-black/10 p-2 rounded-xl hover:bg-black/5 transition-all disabled:opacity-40"
-          >
-            <RotateCw className={cn('size-4 text-black/60', loading && 'animate-spin')} />
+          <button onClick={() => fetchMedia()} disabled={loading} className="chip !p-2.5 text-ink disabled:opacity-40" aria-label="Refresh">
+            <RotateCw className={cn('size-4', loading && 'animate-spin')} />
           </button>
         </div>
       </div>
 
-      {/* Error banners */}
       {fetchError === 'expired' && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-red-50 border border-red-100 rounded-2xl p-4">
-          <p className="text-red-700 text-sm flex-1">Your Instagram session expired. Reconnect to restore access.</p>
-          <button
-            onClick={() => navigate('/connect-instagram')}
-            className="bg-red-600 text-white px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap"
-          >
-            Reconnect Instagram
-          </button>
+        <div className="flex flex-col gap-3 rounded-2xl border border-coral/30 bg-coral/10 p-4 sm:flex-row sm:items-center">
+          <p className="flex-1 text-sm text-ink">Your Instagram session expired. Reconnect to restore access.</p>
+          <button onClick={() => navigate('/connect-instagram')} className="btn-primary !py-2 text-xs">Reconnect</button>
         </div>
       )}
       {fetchError && fetchError !== 'expired' && (
-        <p className="text-red-600 text-sm bg-red-50 border border-red-100 rounded-2xl p-4">{fetchError}</p>
+        <p className="rounded-2xl border border-coral/30 bg-coral/10 p-4 text-sm text-ink">{fetchError}</p>
       )}
 
-      {/* Filter tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-        {(['ALL', 'POST', 'REEL', 'VIDEO', 'CAROUSEL'] as MediaKind[]).map((k) => {
-          if (k !== 'ALL' && counts[k] === 0) return null;
-          return (
-            <button
-              key={k}
-              onClick={() => setFilter(k)}
-              className={cn(
-                'px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all',
-                filter === k
-                  ? 'bg-black text-white'
-                  : 'bg-white border border-black/10 text-black/60 hover:bg-black/5'
-              )}
-            >
-              {k === 'ALL' ? 'All' : k === 'CAROUSEL' ? 'Albums' : k.charAt(0) + k.slice(1).toLowerCase()}
-              <span className={cn('ml-1.5 tabular-nums', filter === k ? 'text-white/60' : 'text-black/30')}>
-                {counts[k]}
-              </span>
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
+          {(['ALL', 'REEL', 'POST', 'VIDEO', 'CAROUSEL'] as MediaKind[]).map((k) => {
+            if (k !== 'ALL' && counts[k] === 0) return null;
+            return (
+              <button key={k} onClick={() => setFilter(k)} className={cn('chip whitespace-nowrap !px-4 !py-2 transition', filter === k ? '!border-transparent bg-gradient-to-r from-violet to-coral text-white' : 'text-muted hover:text-ink')}>
+                {k === 'ALL' ? 'All' : k === 'CAROUSEL' ? 'Albums' : k.charAt(0) + k.slice(1).toLowerCase() + 's'}
+                <span className="tabular-nums opacity-60">{counts[k]}</span>
+              </button>
+            );
+          })}
+        </div>
+        {media.length > 0 && (
+          <button onClick={() => navigate(`/automation?mediaId=all&accountId=${selectedAccount?.id}`)} className="btn-ghost !py-2 text-xs">
+            <Plus className="size-4" /> Rule for every post
+          </button>
+        )}
       </div>
 
-      {/* Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         <AnimatePresence mode="popLayout">
-          {loading &&
-            media.length === 0 &&
-            Array.from({ length: 10 }).map((_, i) => (
-              <div
-                key={i}
-                className="aspect-square bg-black/5 rounded-2xl animate-pulse"
-                style={{ animationDelay: `${i * 60}ms` }}
-              />
+          {loading && media.length === 0 &&
+            Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="aspect-[4/5] animate-pulse rounded-3xl bg-white/[0.04]" style={{ animationDelay: `${i * 60}ms` }} />
             ))}
 
-          {filteredMedia.map((item, i) => (
-            <motion.div
-              layout
-              key={item.id}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ delay: Math.min(i * 0.03, 0.3) }}
-              className="group relative aspect-square rounded-2xl overflow-hidden bg-black/5 cursor-pointer"
-              onClick={() => navigate(`/automation?mediaId=${item.id}&accountId=${selectedAccount?.id}`)}
-            >
-              <img
-                src={item.media_url || item.thumbnail_url}
-                alt=""
-                loading="lazy"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-
-              <MediaBadge kind={item.kind} />
-
-              {/* Rule count badge */}
-              {(item.ruleCount ?? 0) > 0 && (
-                <span className="absolute top-3 right-3 bg-[#D4FF00] text-black text-[10px] font-black px-2 py-0.5 rounded-full">
-                  {item.ruleCount} rule{(item.ruleCount ?? 0) > 1 ? 's' : ''}
-                </span>
-              )}
-
-              {/* Hover overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-end p-3">
-                {/* Stats row */}
-                {((item.like_count ?? 0) > 0 || (item.comments_count ?? 0) > 0) && (
-                  <div className="flex items-center gap-3 mb-3">
-                    {(item.like_count ?? 0) > 0 && (
-                      <span className="flex items-center gap-1 text-white/80 text-[11px]">
-                        <Heart className="size-3 fill-white" /> {item.like_count}
-                      </span>
-                    )}
-                    {(item.comments_count ?? 0) > 0 && (
-                      <span className="flex items-center gap-1 text-white/80 text-[11px]">
-                        <MessageCircle className="size-3" /> {item.comments_count}
-                      </span>
-                    )}
+          {filteredMedia.map((item, i) => {
+            const thumb = item.kind === 'REEL' || item.kind === 'VIDEO' ? item.thumbnail_url || item.media_url : item.media_url || item.thumbnail_url;
+            const live = (item.ruleCount ?? 0) > 0;
+            return (
+              <motion.div
+                layout
+                key={item.id}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ delay: Math.min(i * 0.03, 0.3) }}
+                whileHover={{ y: -4 }}
+                className={cn('group relative aspect-[4/5] cursor-pointer overflow-hidden rounded-3xl bg-white/[0.04]', live && 'ring-2 ring-mint/60')}
+                onClick={() => go(item)}
+              >
+                <img src={thumb} alt="" loading="lazy" className="size-full object-cover transition duration-700 group-hover:scale-105" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+                <MediaBadge kind={item.kind} />
+                {live && (
+                  <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-mint px-2 py-0.5 text-[10px] font-bold text-night">
+                    <span className="size-1.5 animate-pulse rounded-full bg-night" /> {item.ruleCount} live
+                  </span>
+                )}
+                <div className="absolute inset-x-0 bottom-0 p-3">
+                  <div className="mb-2 flex items-center gap-3 text-[11px] text-white/80">
+                    <span className="flex items-center gap-1"><Heart className="size-3" /> {item.like_count ?? 0}</span>
+                    <span className="flex items-center gap-1"><MessageCircle className="size-3" /> {item.comments_count ?? 0}</span>
                   </div>
-                )}
-
-                {item.caption && (
-                  <p className="text-white/70 text-[11px] line-clamp-2 leading-snug mb-3">{item.caption}</p>
-                )}
-
-                <button className="w-full bg-[#D4FF00] text-black py-2.5 rounded-xl font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
-                  <Zap className="size-3 fill-current" /> Automate
-                </button>
-              </div>
-            </motion.div>
-          ))}
+                  {item.caption && <p className="line-clamp-2 text-[11px] leading-snug text-white/70 transition group-hover:opacity-0">{item.caption}</p>}
+                  <div className="pointer-events-none absolute inset-x-3 bottom-3 translate-y-2 space-y-2 opacity-0 transition group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
+                    <div className="flex gap-1.5">
+                      {WORKFLOW_TEMPLATES.slice(0, 4).map((t) => (
+                        <button key={t.id} title={t.name} onClick={(e) => { e.stopPropagation(); go(item, t.id); }} className="grid size-8 place-items-center rounded-xl bg-white/15 text-base backdrop-blur hover:bg-white/30">
+                          {t.emoji}
+                        </button>
+                      ))}
+                    </div>
+                    <button className="btn-primary w-full !py-2 text-xs"><Zap className="size-3.5" /> {live ? 'Edit automation' : 'Automate'}</button>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
         </AnimatePresence>
       </div>
 
-      {/* Load more */}
       {hasMore && !loading && (
-        <div className="flex justify-center pt-4">
-          <button
-            onClick={() => fetchMedia(nextCursor, true)}
-            disabled={loadingMore}
-            className="flex items-center gap-2 bg-white border border-black/10 px-6 py-3 rounded-2xl text-sm font-bold text-black hover:bg-black/5 transition-all disabled:opacity-50"
-          >
-            {loadingMore ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <>
-                Load more <ChevronRight className="size-4" />
-              </>
-            )}
+        <div className="flex justify-center pt-2">
+          <button onClick={() => fetchMedia(nextCursor, true)} disabled={loadingMore} className="btn-ghost">
+            {loadingMore ? <Loader2 className="size-4 animate-spin" /> : <>Load more <ChevronRight className="size-4" /></>}
           </button>
         </div>
       )}
 
-      {/* Empty state */}
       {filteredMedia.length === 0 && !loading && (
-        <div className="py-24 text-center">
-          <div className="size-16 rounded-[1.5rem] mx-auto flex items-center justify-center bg-black/5 mb-5">
-            <ImageIcon className="size-7 text-black/20" />
-          </div>
-          <h3 className="text-lg font-bold text-black">No media found</h3>
-          <p className="text-black/40 text-sm mt-1">
-            {search || filter !== 'ALL' ? 'Try adjusting your filters.' : 'Sync your account to pull in posts and reels.'}
-          </p>
-          {!search && filter === 'ALL' && (
-            <button
-              onClick={() => fetchMedia()}
-              className="mt-4 bg-black text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-black/80 transition-colors"
-            >
-              Sync now
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* New automation CTA */}
-      {media.length > 0 && !loading && (
-        <div className="flex items-center justify-between bg-[#D4FF00]/20 border border-[#D4FF00]/40 rounded-2xl px-6 py-4">
-          <div>
-            <p className="text-sm font-bold text-black">Want to automate all posts at once?</p>
-            <p className="text-xs text-black/50 mt-0.5">Create a rule that applies to every post and reel.</p>
-          </div>
-          <button
-            onClick={() => navigate(`/automation?mediaId=all&accountId=${selectedAccount?.id}`)}
-            className="flex items-center gap-2 bg-black text-white px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap hover:bg-black/80 transition-colors"
-          >
-            <Plus className="size-4" /> All Posts Rule
-          </button>
+        <div className="py-20 text-center">
+          <ImageIcon className="mx-auto size-8 text-faint" />
+          <h3 className="mt-4 text-lg font-semibold">No posts found</h3>
+          <p className="mt-1 text-sm text-muted">{search || filter !== 'ALL' ? 'Try another filter.' : 'Sync to pull in your posts and reels.'}</p>
+          {!search && filter === 'ALL' && <button onClick={() => fetchMedia()} className="btn-primary mt-5">Sync now</button>}
         </div>
       )}
     </div>

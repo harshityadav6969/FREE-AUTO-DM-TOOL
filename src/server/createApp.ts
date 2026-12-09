@@ -11,6 +11,7 @@ import igSubscribeHandler from "../../api/ig/subscribe.js";
 import igRefreshHandler from "../../api/ig/refresh.js";
 import webhookHandler from "../../api/webhook.js";
 import igMediaHandler from "../../api/ig/media.js";
+import billingHandler from "../../api/billing.js";
 import igSearchHandler from "../../api/ig/search.js";
 
 dotenv.config({
@@ -92,7 +93,8 @@ export function createApp() {
   const app = express();
 
   app.use(cors({ origin: true, credentials: true }));
-  app.use(express.json());
+  // Keep the raw bytes too: Stripe verifies its webhook signature against them.
+  app.use(express.json({ verify: (req: any, _res, buf) => { req.rawBody = Buffer.from(buf); } }));
 
   // Vercel catch-all functions often strip the /api prefix.
   // Locally this must not run: it would send the frontend's own files
@@ -154,6 +156,7 @@ export function createApp() {
   app.all("/api/ig/refresh", vercel(igRefreshHandler));
   app.all("/api/ig/media", vercel(igMediaHandler));
   app.get("/api/ig/search", vercel(igSearchHandler));
+  app.all("/api/billing", vercel(billingHandler));
 
   function appAccessToken() {
     return `${APP_ID}|${APP_SECRET}`;

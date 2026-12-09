@@ -36,10 +36,21 @@ service cloud.firestore {
         && data.resource is string && data.resource.size() <= 512;
     }
 
+    // Billing fields are written only by the server (Firebase Admin).
+    function billingKeys() {
+      return ['plan', 'planStatus', 'founderSeat', 'founderChecked', 'stripeCustomerId',
+              'stripeSubscriptionId', 'cancelAtPeriodEnd', 'planUpdatedAt'];
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
-      allow create: if isOwner(uid) && isValidUser(incoming());
-      allow update: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUser(incoming()) && !incoming().keys().hasAny(billingKeys());
+      allow update: if isOwner(uid)
+        && !incoming().diff(existing()).affectedKeys().hasAny(billingKeys());
+
+      match /usage/{month} {
+        allow get, list: if isOwner(uid);
+      }
 
       match /accounts/{accountId} {
         allow list, get: if isOwner(uid);

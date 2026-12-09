@@ -8,7 +8,6 @@ import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import MediaManager from './pages/MediaManager';
 import FlowBuilder from './pages/FlowBuilder';
-import Analytics from './pages/Analytics';
 import ActivityLogs from './pages/ActivityLogs';
 import Settings from './pages/Settings';
 import Landing from './pages/Landing';
@@ -17,6 +16,8 @@ import Templates from './pages/Templates';
 import { igRedirectUri } from './lib/instagram';
 import Privacy from './pages/Privacy';
 import { Terms, DataDeletion } from './pages/Legal';
+import Billing from './pages/Billing';
+import { CaseStudy, Tutorial } from './pages/Marketing';
 
 let rootExchangeStarted = false;
 
@@ -128,16 +129,16 @@ function IgRootCallback() {
   if (status === "idle") return null;
 
   return (
-    <div className="fixed inset-0 z-[500] bg-[#F4F4F2] text-black flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white rounded-3xl border border-black/5 p-8 text-center shadow-sm">
+    <div className="fixed inset-0 z-[500] bg-night text-ink flex items-center justify-center p-6">
+      <div className="max-w-md w-full glass glow-edge rounded-3xl p-8 text-center">
         {status === "error" ? (
           <>
             <h1 className="text-xl font-bold mb-2">Instagram connect failed</h1>
-            <p className="text-sm text-black/55 mb-6">{error}</p>
+            <p className="text-sm text-muted mb-6">{error}</p>
             <button
               type="button"
               onClick={() => window.location.replace("/connect-instagram")}
-              className="w-full bg-[#D4FF00] text-black font-bold py-3 rounded-2xl"
+              className="btn-primary w-full"
             >
               Back to Connect Instagram
             </button>
@@ -145,26 +146,26 @@ function IgRootCallback() {
         ) : status === "need_google" ? (
           <>
             <h1 className="text-xl font-bold mb-2">Sign in to finish connecting</h1>
-            <p className="text-sm text-black/55 mb-6">
+            <p className="text-sm text-muted mb-6">
               Instagram access is saved. Sign in with Google so we can attach it to your workspace.
             </p>
             <button
               type="button"
               onClick={() => signIn()}
-              className="w-full bg-black text-white font-bold py-3 rounded-2xl"
+              className="btn-primary w-full"
             >
               Continue with Google
             </button>
           </>
         ) : (
           <>
-            <div className="mx-auto size-10 border-t-2 border-black rounded-full animate-spin mb-4" />
+            <div className="mx-auto size-10 border-t-2 border-violet rounded-full animate-spin mb-4" />
             <h1 className="text-xl font-bold mb-2">Connecting Instagram</h1>
-            <p className="text-sm text-black/55">Exchanging Meta login and opening your workspace…</p>
+            <p className="text-sm text-muted">Exchanging Meta login and opening your workspace…</p>
             <button
               type="button"
               onClick={() => window.location.replace("/connect-instagram")}
-              className="mt-6 text-sm text-black/50 underline"
+              className="mt-6 text-sm text-faint underline"
             >
               Cancel
             </button>
@@ -179,8 +180,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
 
   if (loading) return (
-    <div className="h-screen bg-[#F4F4F2] flex items-center justify-center">
-       <div className="size-10 border-t-2 border-black rounded-full animate-spin" />
+    <div className="h-screen bg-night flex items-center justify-center">
+       <div className="size-10 border-t-2 border-violet rounded-full animate-spin" />
     </div>
   );
   
@@ -206,6 +207,8 @@ export default function App() {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/data-deletion" element={<DataDeletion />} />
+          <Route path="/case-study" element={<CaseStudy />} />
+          <Route path="/tutorial" element={<Tutorial />} />
 
           <Route element={
             <ProtectedRoute>
@@ -216,7 +219,8 @@ export default function App() {
             <Route path="/media" element={<MediaManager />} />
             <Route path="/automation" element={<FlowBuilder />} />
             <Route path="/templates" element={<Templates />} />
-            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/analytics" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/billing" element={<Billing />} />
             <Route path="/logs" element={<ActivityLogs />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/connect-instagram" element={<ConnectInstagramPage />} />

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Murmur">
+  <defs>
+    <linearGradient id="sky" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#0A84FF"/>
+      <stop offset="0.55" stop-color="#2FA8FF"/>
+      <stop offset="1" stop-color="#7ACBFF"/>
+    </linearGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.45" r="0.75">
+      <stop offset="0.6" stop-color="#003C99" stop-opacity="0"/>
+      <stop offset="1" stop-color="#003C99" stop-opacity="0.25"/>
+    </radialGradient>
+    <!-- cloud shading -->
+    <linearGradient id="cloudFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6ECFF"/>
+    </linearGradient>
+    <!-- bubble body -->
+    <radialGradient id="body" cx="0.38" cy="0.28" r="0.85">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#F0F8FF"/>
+      <stop offset="0.85" stop-color="#C9E6FF"/>
+      <stop offset="1" stop-color="#9FD2FF"/>
+    </radialGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7EC2FF"/>
+      <stop offset="1" stop-color="#3D8FEA"/>
+    </linearGradient>
+    <linearGradient id="spec" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="blush" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FF9FB2" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FF9FB2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="26"/>
+      <feOffset dy="34"/>
+      <feComponentTransfer><feFuncR type="linear" slope="0"/><feFuncG type="linear" slope="0" intercept="0.2"/><feFuncB type="linear" slope="0" intercept="0.55"/><feFuncA type="linear" slope="0.45"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="inner" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="14" result="b"/>
+      <feOffset dx="-10" dy="-16" in="b" result="o"/>
+      <feComposite in="o" in2="SourceAlpha" operator="arithmetic" k2="-1" k3="1" result="cut"/>
+      <feFlood flood-color="#6DB6FF" flood-opacity="0.55"/>
+      <feComposite in2="cut" operator="in"/>
+      <feComposite in2="SourceGraphic" operator="over"/>
+    </filter>
+    <clipPath id="tile"><rect x="64" y="64" width="896" height="896" rx="210"/></clipPath>
+    <path id="bubble" d="M512 262c-170 0-300 104-300 236 0 70 36 131 95 173l-28 92c-5 16 12 28 26 20l110-66c30 8 63 13 97 13 170 0 300-104 300-232S682 262 512 262z"/>
+  </defs>
+
+  <!-- sky tile -->
+  <g clip-path="url(#tile)">
+    <rect x="64" y="64" width="896" height="896" fill="url(#sky)"/>
+    <!-- clouds: shaded, fluffy -->
+    <g filter="url(#soft)">
+      <g fill="url(#cloudFill)">
+        <circle cx="690" cy="170" r="62"/><circle cx="780" cy="128" r="88"/><circle cx="880" cy="160" r="74"/><circle cx="960" cy="190" r="60"/>
+        <rect x="640" y="170" width="360" height="70" rx="35"/>
+      </g>
+      <g fill="url(#cloudFill)">
+        <circle cx="70" cy="830" r="96"/><circle cx="180" cy="880" r="110"/><circle cx="310" cy="930" r="96"/><circle cx="110" cy="730" r="64"/>
+        <rect x="0" y="880" width="420" height="140"/>
+      </g>
+      <g fill="url(#cloudFill)">
+        <circle cx="800" cy="920" r="80"/><circle cx="900" cy="870" r="104"/><circle cx="1000" cy="920" r="90"/>
+        <rect x="720" y="920" width="320" height="100"/>
+      </g>
+    </g>
+    <rect x="64" y="64" width="896" height="896" fill="url(#vignette)"/>
+    <!-- glass sheen on the tile -->
+    <path d="M64 64h896v300C760 300 420 290 64 420z" fill="#FFFFFF" opacity="0.12"/>
+  </g>
+
+  <!-- 3D bubble: extruded side, then face -->
+  <g filter="url(#shadow)">
+    <use href="#bubble" fill="url(#side)" transform="translate(0 30)"/>
+    <use href="#bubble" fill="url(#body)" filter="url(#inner)"/>
+  </g>
+
+  <!-- specular highlights -->
+  <path d="M330 360c40-48 120-78 200-80" fill="none" stroke="url(#spec)" stroke-width="30" stroke-linecap="round" opacity="0.95"/>
+  <circle cx="300" cy="420" r="14" fill="#FFFFFF" opacity="0.9"/>
+
+  <!-- face -->
+  <g fill="none" stroke="#1565C0" stroke-linecap="round" stroke-linejoin="round" stroke-width="24">
+    <path d="M404 500q22 -26 44 0"/>
+    <path d="M576 500q22 -26 44 0"/>
+    <path d="M468 560q44 40 88 0"/>
+  </g>
+  <ellipse cx="376" cy="552" rx="42" ry="24" fill="url(#blush)"/>
+  <ellipse cx="648" cy="552" rx="42" ry="24" fill="url(#blush)"/>
+
+  <!-- tile rim -->
+  <rect x="66" y="66" width="892" height="892" rx="208" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="6"/>
+</svg>

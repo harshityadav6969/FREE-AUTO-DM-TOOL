@@ -1,201 +1,459 @@
-import React from 'react';
-import { useAuth } from '../lib/AuthContext';
-import { Instagram, Zap, Shield, Search, ArrowRight, CheckCircle2, MessageSquare, BarChart3, Lock, Users } from 'lucide-react';
-import { motion } from 'motion/react';
-import { cn } from '../lib/utils';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion, useScroll, useTransform } from 'motion/react';
+import {
+  ArrowRight, Play, Sparkles, Zap, Infinity as InfinityIcon, MessageSquareText, Wand2, ListChecks,
+  Reply, ShieldCheck, Check, X, Plus, Minus, AtSign, Gift, Tag, Rocket,
+} from 'lucide-react';
+import { useAuth } from '../lib/AuthContext';
 import { hasPendingIgToken } from '../lib/pendingIg';
+import Logo, { BRAND } from '../components/Logo';
+import Murmuration from '../components/Murmuration';
+import CommentToDm from '../components/CommentToDm';
+import { FOUNDER_SEATS, PLANS } from '../lib/plans';
+import { WORKFLOW_TEMPLATES } from '../lib/templates';
+
+const VSL_URL = (import.meta as any).env?.VITE_VSL_URL as string | undefined;
+
+function useLaunchSeats() {
+  const [claimed, setClaimed] = useState<number | null>(null);
+  useEffect(() => {
+    fetch('/api/billing?action=launch')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && typeof d.claimed === 'number' && setClaimed(d.claimed))
+      .catch(() => {});
+  }, []);
+  return claimed === null ? null : Math.max(0, FOUNDER_SEATS - claimed);
+}
+
+const reveal = {
+  initial: { opacity: 0, y: 28 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: '-80px' },
+  transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] as const },
+};
 
 export default function Landing() {
   const { signIn, user } = useAuth();
   const navigate = useNavigate();
+  const seatsLeft = useLaunchSeats();
 
-  React.useEffect(() => {
+  useEffect(() => {
     const hasIgCode = new URLSearchParams(window.location.search).has('code');
     if (hasIgCode || hasPendingIgToken()) return;
-    if (user) {
-      navigate('/dashboard');
-    }
+    if (user) navigate('/dashboard');
   }, [user, navigate]);
 
+  const start = () => (user ? navigate('/dashboard') : signIn());
+
   return (
-    <div className="min-h-screen bg-[#0A0A0B] text-gray-200 overflow-x-hidden selection:bg-indigo-500 selection:text-white">
-      {/* Navbar */}
-      <nav className="max-w-7xl mx-auto px-8 py-8 flex items-center justify-between relative z-50">
-        <div className="flex items-center gap-3">
-          <div className="bg-indigo-600 p-2 rounded-xl">
-             <Instagram className="text-white size-6" />
+    <div className="relative min-h-screen overflow-x-clip bg-night">
+      <Nav onStart={start} signedIn={Boolean(user)} />
+      <Hero onStart={start} seatsLeft={seatsLeft} />
+      <Vsl />
+      <Gap />
+      <Story />
+      <Workflows />
+      <Bento />
+      <Pricing onStart={start} seatsLeft={seatsLeft} />
+      <Faq />
+      <FinalCta onStart={start} />
+      <Footer />
+      <StickyBar onStart={start} seatsLeft={seatsLeft} />
+    </div>
+  );
+}
+
+function Nav({ onStart, signedIn }: { onStart: () => void; signedIn: boolean }) {
+  return (
+    <header className="fixed inset-x-0 top-0 z-50">
+      <div className="mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-full px-4 py-2.5 glass md:px-6">
+        <Logo />
+        <nav className="hidden items-center gap-8 text-sm text-muted md:flex">
+          <a href="#demo" className="hover:text-ink">Demo</a>
+          <a href="#workflows" className="hover:text-ink">Workflows</a>
+          <a href="#pricing" className="hover:text-ink">Pricing</a>
+          <Link to="/case-study" className="hover:text-ink">Case study</Link>
+          <Link to="/tutorial" className="hover:text-ink">Tutorial</Link>
+        </nav>
+        <button onClick={onStart} className="btn-primary !px-5 !py-2.5">
+          {signedIn ? 'Open dashboard' : 'Start free'} <ArrowRight className="size-4" />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+function Hero({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number | null }) {
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
+  const y = useTransform(scrollYProgress, [0, 1], [0, 160]);
+  const fade = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
+  const words = ['Every', 'comment,'];
+
+  return (
+    <section ref={ref} className="relative flex min-h-[100svh] items-center pt-28">
+      <Murmuration className="absolute inset-0 z-0" />
+      <div className="pointer-events-none absolute inset-0 z-[1]" style={{ background: 'linear-gradient(90deg, rgba(10,9,17,.82) 0%, rgba(10,9,17,.45) 45%, transparent 70%), radial-gradient(70% 60% at 60% 40%, transparent 0%, rgba(10,9,17,.5) 65%, #0A0911 100%)' }} />
+
+      <motion.div style={{ y, opacity: fade }} className="relative z-10 mx-auto grid max-w-6xl items-center gap-14 px-6 lg:grid-cols-[1.25fr_1fr]">
+        <div>
+          <a href="#pricing" className="rise chip mb-7 text-muted hover:text-ink">
+            <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-mint opacity-70" /><span className="relative inline-flex size-2 rounded-full bg-mint" /></span>
+            Founding members get Pro free for life
+            {seatsLeft !== null && <span className="text-ink">· {seatsLeft} of {FOUNDER_SEATS} left</span>}
+          </a>
+
+          <h1 className="font-display text-[clamp(3.2rem,8vw,6.6rem)] leading-[0.92] text-ink">
+            {words.map((w, k) => (
+              <span key={w} className="rise mr-4 inline-block" style={{ animationDelay: `${0.08 + k * 0.1}s` }}>{w}</span>
+            ))}
+            <br />
+            <span className="rise-blur inline-block italic text-gradient" style={{ animationDelay: '0.3s' }}>a conversation.</span>
+          </h1>
+
+          <p className="rise mt-7 max-w-xl text-lg leading-relaxed text-muted" style={{ animationDelay: '0.45s' }}>
+            {BRAND} DMs everyone who comments on your reels, instantly. Keyword or <em className="text-ink not-italic">any-word</em> triggers,
+            ready-made workflows, and unlimited DMs for <span className="text-ink">$4 a month</span>.
+          </p>
+
+          <div className="rise mt-9 flex flex-wrap gap-3" style={{ animationDelay: '0.55s' }}>
+            <button onClick={onStart} className="btn-primary !px-7 !py-3.5 text-base">
+              Start free with Google <ArrowRight className="size-4" />
+            </button>
+            <a href="#demo" className="btn-ghost !px-6 !py-3.5 text-base">
+              <Play className="size-4 fill-current" /> Watch it work
+            </a>
           </div>
-          <h1 className="font-bold text-2xl tracking-tighter text-white italic">InstaFlow</h1>
+          <p className="rise mt-5 text-xs text-faint" style={{ animationDelay: '0.65s' }}>Official Instagram API · No password needed · Cancel anytime</p>
         </div>
-        <div className="hidden md:flex items-center gap-10">
-           <a href="#features" className="text-sm font-medium text-white/40 hover:text-white transition-colors">Features</a>
-           <a href="#pricing" className="text-sm font-medium text-white/40 hover:text-white transition-colors">Pricing</a>
-           <a href="#about" className="text-sm font-medium text-white/40 hover:text-white transition-colors">About</a>
+
+        <motion.div
+          initial={{ opacity: 0, y: 40, rotateY: -18, rotateX: 8 }}
+          animate={{ opacity: 1, y: 0, rotateY: -10, rotateX: 4 }}
+          transition={{ delay: 0.5, duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+          style={{ transformPerspective: 1200 }}
+          className="hidden animate-float lg:block"
+        >
+          <CommentToDm />
+        </motion.div>
+      </motion.div>
+
+      <div className="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 text-[11px] uppercase tracking-[0.3em] text-faint">Scroll</div>
+    </section>
+  );
+}
+
+function SectionTitle({ eyebrow, title, accent, sub }: { eyebrow: string; title: string; accent: string; sub?: string }) {
+  return (
+    <motion.div {...reveal} className="mx-auto mb-14 max-w-3xl text-center">
+      <p className="mb-4 font-mono text-xs uppercase tracking-[0.25em] text-violet-2">{eyebrow}</p>
+      <h2 className="font-display text-[clamp(2.4rem,5vw,4.2rem)] leading-[1] text-ink">
+        {title} <span className="italic text-gradient">{accent}</span>
+      </h2>
+      {sub && <p className="mt-5 text-lg text-muted">{sub}</p>}
+    </motion.div>
+  );
+}
+
+function Vsl() {
+  const [playing, setPlaying] = useState(false);
+  const isYoutube = VSL_URL && /youtu/.test(VSL_URL);
+  const embed = isYoutube
+    ? VSL_URL!.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/') + '?autoplay=1&rel=0'
+    : VSL_URL;
+
+  return (
+    <section id="demo" className="relative px-6 py-28">
+      <SectionTitle eyebrow="The 2-minute version" title="Give us two minutes." accent="We'll give you your evenings back." />
+      <motion.div {...reveal} className="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] glow-edge" style={{ aspectRatio: '16/9', background: '#0E0D15' }}>
+        {playing && VSL_URL ? (
+          isYoutube ? (
+            <iframe src={embed} className="absolute inset-0 size-full" allow="autoplay; fullscreen" title={`${BRAND} demo`} />
+          ) : (
+            <video src={VSL_URL} className="absolute inset-0 size-full object-cover" controls autoPlay playsInline />
+          )
+        ) : (
+          <>
+            <Murmuration className="absolute inset-0 opacity-70" />
+            <div className="absolute inset-0 grid place-items-center">
+              <div className="flex flex-col items-center gap-6 text-center">
+                <div className="scale-[0.72] sm:scale-90"><CommentToDm compact /></div>
+              </div>
+            </div>
+            {VSL_URL && (
+              <button onClick={() => setPlaying(true)} className="absolute inset-0 grid place-items-center bg-black/30 transition hover:bg-black/20" aria-label="Play video">
+                <span className="grid size-24 place-items-center rounded-full btn-primary !p-0"><Play className="size-9 fill-current" /></span>
+              </button>
+            )}
+          </>
+        )}
+      </motion.div>
+    </section>
+  );
+}
+
+function Gap() {
+  const rows: [string, string, string][] = [
+    ['Price for unlimited DMs', '$15–$45 / month', '$4 / month'],
+    ['Trigger on any comment, not just keywords', 'Rarely', 'Yes'],
+    ['Multiple keywords + exclude words', 'Paid add-on', 'Included'],
+    ['Ready-made workflows per reel', 'Build from scratch', 'One tap'],
+    ['Needs a Facebook Page', 'Often', 'Never'],
+    ['Setup time', '30+ minutes', 'Under 2 minutes'],
+  ];
+  return (
+    <section className="relative px-6 py-28">
+      <SectionTitle
+        eyebrow="The gap"
+        title="DM tools got bloated."
+        accent="We kept the part that sells."
+        sub="Most comment-to-DM tools are built for agencies with funnels and flowcharts. Creators just want the link to land in the DM."
+      />
+      <motion.div {...reveal} className="mx-auto max-w-4xl overflow-hidden rounded-[2rem] glass">
+        <div className="grid grid-cols-[1.4fr_1fr_1fr] border-b border-white/10 px-6 py-4 text-xs uppercase tracking-widest text-faint">
+          <span />
+          <span>Typical tools</span>
+          <span className="text-violet-2">{BRAND}</span>
         </div>
-        <div className="flex items-center gap-4">
-           {user ? (
-             <Link to="/dashboard" className="bg-white text-black px-6 py-3 rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-gray-200 transition-all active:scale-95 shadow-xl shadow-white/5">
-                Dashboard <ArrowRight className="size-4" />
-             </Link>
-           ) : (
-             <button 
-               onClick={signIn}
-               className="bg-indigo-600 text-white px-8 py-3 rounded-2xl font-bold text-sm hover:bg-indigo-500 transition-all active:scale-95 shadow-xl shadow-indigo-600/20"
-             >
-                Get Started
-             </button>
-           )}
-        </div>
-      </nav>
-
-      {/* Hero */}
-      <header className="max-w-7xl mx-auto px-6 md:px-8 pt-10 md:pt-20 pb-20 md:pb-32 relative">
-        <div className="grid lg:grid-cols-2 gap-12 md:gap-20 items-center">
-           <motion.div 
-             initial={{ opacity: 0, x: -20 }}
-             animate={{ opacity: 1, x: 0 }}
-             transition={{ duration: 0.8 }}
-             className="relative z-10 text-center lg:text-left"
-           >
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-600/10 border border-indigo-500/20 mb-6 md:mb-8 backdrop-blur-md">
-                 <Zap className="size-4 text-indigo-400" />
-                 <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">v2.0 Now Live</span>
-              </div>
-              <h1 className="text-4xl sm:text-5xl md:text-7xl font-light text-white tracking-tighter leading-tight md:leading-[0.9] mb-6 md:mb-8 italic">
-                Automate your <br className="hidden sm:block" />
-                <span className="text-indigo-500">Instagram Growth</span>
-              </h1>
-              <p className="text-base md:text-lg text-white/40 mx-auto lg:mx-0 max-w-lg mb-8 md:mb-10 leading-relaxed font-medium">
-                The ultimate SaaS for creators and businesses to automate comment replies, DM resources, and lead generation at scale.
-              </p>
-              <div className="flex flex-col sm:flex-row flex-wrap justify-center lg:justify-start gap-4">
-                 <button onClick={signIn} className="bg-white text-black px-8 md:px-10 py-4 md:py-5 rounded-[2rem] font-bold text-base md:text-lg flex items-center justify-center gap-3 hover:bg-gray-200 transition-all shadow-2xl active:scale-95">
-                    Start Automating <ArrowRight className="size-5" />
-                 </button>
-                 <button className="bg-white/5 border border-white/5 text-white px-8 md:px-10 py-4 md:py-5 rounded-[2rem] font-bold text-base md:text-lg hover:bg-white/10 transition-all">
-                    View Demo
-                 </button>
-              </div>
-
-              <div className="mt-12 md:mt-16 grid grid-cols-3 gap-4 md:gap-8 border-t border-white/5 pt-8">
-                 <div>
-                    <p className="text-xl md:text-3xl font-light text-white italic">2.4M+</p>
-                    <p className="text-[9px] md:text-[10px] text-white/20 font-black uppercase tracking-widest mt-1">Messages Sent</p>
-                 </div>
-                 <div>
-                    <p className="text-xl md:text-3xl font-light text-white italic">15k+</p>
-                    <p className="text-[9px] md:text-[10px] text-white/20 font-black uppercase tracking-widest mt-1">Active Users</p>
-                 </div>
-                 <div>
-                    <p className="text-xl md:text-3xl font-light text-white italic">99.9%</p>
-                    <p className="text-[9px] md:text-[10px] text-white/20 font-black uppercase tracking-widest mt-1">Uptime</p>
-                 </div>
-              </div>
-           </motion.div>
-
-           <motion.div 
-             initial={{ opacity: 0, scale: 0.8 }}
-             animate={{ opacity: 1, scale: 1 }}
-             transition={{ duration: 1, delay: 0.2 }}
-             className="relative mt-20 lg:mt-0"
-           >
-              <div className="bg-gradient-to-br from-indigo-600/30 to-pink-600/30 rounded-[4rem] aspect-square blur-[120px] absolute inset-0 -z-10 animate-pulse" />
-              <div className="bg-[#111112] rounded-[3.5rem] border border-white/10 p-4 shadow-2xl relative">
-                 <div className="bg-[#161618] rounded-[2.5rem] border border-white/5 h-[400px] md:h-[500px] overflow-hidden p-6 md:p-8 flex flex-col gap-6">
-                    {/* Mock Chat Interface */}
-                    <div className="flex items-center gap-3 border-b border-white/5 pb-4">
-                       <div className="size-10 rounded-full bg-indigo-500/20" />
-                       <div>
-                          <p className="text-xs font-bold text-white italic">Auto-Response Preview</p>
-                          <div className="text-[10px] text-emerald-400 font-bold uppercase tracking-widest flex items-center gap-1">
-                             <div className="size-1 bg-emerald-400 rounded-full animate-ping" />
-                             Online
-                          </div>
-                       </div>
-                    </div>
-                    <div className="space-y-4">
-                       <div className="bg-indigo-600 text-white rounded-2xl rounded-tr-none px-5 py-3 ml-12 text-xs font-medium">
-                          "I want the link to your guide!"
-                       </div>
-                       <motion.div 
-                         initial={{ opacity: 0, x: -10 }}
-                         animate={{ opacity: 1, x: 0 }}
-                         transition={{ delay: 1 }}
-                         className="bg-white/5 border border-white/5 text-white/80 rounded-2xl rounded-tl-none px-5 py-3 mr-12 text-xs italic"
-                       >
-                          "Sent! Check your DM ✨"
-                       </motion.div>
-                       <motion.div 
-                         initial={{ opacity: 0, y: 10 }}
-                         animate={{ opacity: 1, y: 0 }}
-                         transition={{ delay: 2 }}
-                         className="bg-indigo-600/20 border border-indigo-500/20 p-4 rounded-3xl mr-12 space-y-3"
-                       >
-                          <p className="text-xs font-bold text-white">DM DELIVERED 📩</p>
-                          <p className="text-[10px] text-white/40">Resource: Beginner's Guide to Reels</p>
-                          <div className="bg-white text-black text-center py-2 rounded-xl text-[10px] font-bold">Open Link</div>
-                       </motion.div>
-                    </div>
-                 </div>
-              </div>
-
-              {/* Floaties */}
-              <div className="absolute -top-10 -right-10 bg-[#161618] border border-white/10 p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-2xl animate-bounce duration-[5s]">
-                 <Instagram className="size-4 md:size-6 text-pink-500" />
-              </div>
-              <div className="absolute -bottom-10 -left-10 bg-[#161618] border border-white/10 p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-2xl animate-bounce delay-700 duration-[4s]">
-                 <Users className="size-4 md:size-6 text-indigo-500" />
-              </div>
-           </motion.div>
-        </div>
-      </header>
-
-      {/* Feature Grid */}
-      <section id="features" className="max-w-7xl mx-auto px-8 py-32 grid lg:grid-cols-4 gap-8">
-        {[
-          { icon: Search, title: 'Keyword Triggers', desc: 'Auto-reply to exact words or phrases in comments.' },
-          { icon: Shield, title: 'Follow Check', desc: 'Optionally require users to follow you before receiving benefits.' },
-          { icon: Lock, title: 'Privacy First', desc: 'Secure Meta-approved API integrations only.' },
-          { icon: MessageSquare, title: 'DM Automation', desc: 'Send links, resources, and greetings automatically.' }
-        ].map((f, i) => (
-          <div key={i} className="bg-[#161618] p-10 rounded-[3rem] border border-white/5 group hover:border-white/10 transition-all">
-             <div className="bg-indigo-500/10 p-4 rounded-2xl w-fit mb-8 group-hover:scale-110 transition-transform">
-                <f.icon className="size-6 text-indigo-400" />
-             </div>
-             <h3 className="text-xl font-light text-white italic mb-4">{f.title}</h3>
-             <p className="text-sm text-white/40 leading-relaxed font-medium">{f.desc}</p>
+        {rows.map(([label, them, us]) => (
+          <div key={label} className="grid grid-cols-[1.4fr_1fr_1fr] items-center border-b border-white/5 px-6 py-4 text-sm last:border-0">
+            <span className="text-ink">{label}</span>
+            <span className="flex items-center gap-2 text-faint"><X className="size-4 text-coral/70" /> {them}</span>
+            <span className="flex items-center gap-2 font-medium text-ink"><Check className="size-4 text-mint" /> {us}</span>
           </div>
         ))}
-      </section>
+      </motion.div>
+    </section>
+  );
+}
 
-      {/* Social Proof Overflow */}
-      <div className="bg-white/[0.02] border-y border-white/5 py-12">
-         <div className="max-w-7xl mx-auto px-8 flex flex-wrap justify-between items-center opacity-30 grayscale hover:grayscale-0 transition-all gap-10">
-            <span className="text-2xl font-black italic tracking-tighter">NIKE</span>
-            <span className="text-2xl font-black italic tracking-tighter">REVOLUT</span>
-            <span className="text-2xl font-black italic tracking-tighter">HYPER</span>
-            <span className="text-2xl font-black italic tracking-tighter">SQUARE</span>
-            <span className="text-2xl font-black italic tracking-tighter">META</span>
-         </div>
+function Story() {
+  const steps = [
+    { icon: AtSign, title: 'Connect Instagram', body: 'Log in with Instagram, the official way. No password shared, no Facebook Page required.' },
+    { icon: Wand2, title: 'Pick a reel, pick a workflow', body: 'Choose “Link drop”, “Lead magnet”, “Price reply”… or write your own. Any word, keywords, or exact match.' },
+    { icon: Send2, title: 'Murmur replies for you', body: 'Every matching comment gets a DM in seconds, plus an optional public reply so the algorithm sees engagement.' },
+  ];
+  return (
+    <section className="relative px-6 py-28">
+      <SectionTitle eyebrow="How it works" title="Three steps." accent="Then it runs itself." />
+      <div className="mx-auto grid max-w-6xl items-start gap-16 lg:grid-cols-2">
+        <div className="space-y-6">
+          {steps.map((s, k) => (
+            <motion.div {...reveal} transition={{ ...reveal.transition, delay: k * 0.12 }} key={s.title} className="flex gap-5 rounded-3xl p-6 glass">
+              <div className="grid size-12 shrink-0 place-items-center rounded-2xl" style={{ background: 'linear-gradient(135deg,rgba(139,108,255,.25),rgba(255,107,74,.2))' }}>
+                <s.icon className="size-5 text-violet-2" />
+              </div>
+              <div>
+                <p className="font-mono text-xs text-faint">0{k + 1}</p>
+                <h3 className="mt-1 text-xl font-semibold text-ink">{s.title}</h3>
+                <p className="mt-2 text-muted">{s.body}</p>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+        <div className="lg:sticky lg:top-28">
+          <CommentToDm />
+        </div>
       </div>
+    </section>
+  );
+}
 
-      <footer className="max-w-7xl mx-auto px-8 py-20 text-center opacity-40">
-         <div className="flex items-center justify-center gap-3 mb-6">
-            <Instagram className="size-5" />
-            <span className="font-bold tracking-tight italic">InstaFlow SaaS</span>
-         </div>
-         <p className="text-xs">© 2026 InstaFlow. All rights reserved.</p>
-         <div className="mt-3 flex justify-center gap-5 text-xs">
-            <a href="/privacy" className="underline">Privacy Policy</a>
-            <a href="/terms" className="underline">Terms of Service</a>
-            <a href="/data-deletion" className="underline">Data Deletion</a>
-         </div>
-      </footer>
+function Send2(props: React.SVGProps<SVGSVGElement>) {
+  return <MessageSquareText {...props} />;
+}
 
-      {/* Global Glows */}
-      <div className="fixed top-0 left-0 w-[800px] h-[800px] bg-indigo-600/5 rounded-full blur-[200px] pointer-events-none -translate-x-1/2 -translate-y-1/2" />
-      <div className="fixed bottom-0 right-0 w-[600px] h-[600px] bg-indigo-600/5 rounded-full blur-[150px] pointer-events-none translate-x-1/4 translate-y-1/4" />
-    </div>
+function Workflows() {
+  return (
+    <section id="workflows" className="relative px-6 py-28">
+      <SectionTitle eyebrow="Workflows" title="Pre-built for" accent="how creators actually sell." sub="Apply one to any reel or post in a tap, then tweak the words." />
+      <div className="mx-auto grid max-w-6xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {WORKFLOW_TEMPLATES.map((t, k) => (
+          <motion.div
+            {...reveal}
+            transition={{ ...reveal.transition, delay: (k % 3) * 0.08 }}
+            key={t.id}
+            whileHover={{ y: -6, rotate: k % 2 ? 0.6 : -0.6 }}
+            className="group relative overflow-hidden rounded-3xl p-6 glass"
+          >
+            <div className="absolute -right-10 -top-10 size-32 rounded-full opacity-30 blur-2xl transition group-hover:opacity-60" style={{ background: t.color }} />
+            <span className="text-3xl">{t.emoji}</span>
+            <h3 className="mt-4 text-lg font-semibold text-ink">{t.name}</h3>
+            <p className="mt-1 text-sm text-muted">{t.description}</p>
+            <div className="mt-5 space-y-2 text-[13px]">
+              <div className="rounded-2xl bg-white/[0.04] px-3 py-2 text-muted">
+                Comment: <span className="text-ink">{t.match === 'any' ? 'anything' : t.keywords.join(', ')}</span>
+              </div>
+              <div className="ml-6 rounded-2xl rounded-tr-md px-3 py-2 text-white" style={{ background: 'linear-gradient(135deg,rgba(139,108,255,.55),rgba(255,107,74,.45))' }}>
+                {t.dm}
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Bento() {
+  const items = [
+    { icon: Sparkles, title: 'Any-word triggers', body: 'Reply to every single comment, or only keywords. Your call, per reel.', span: 'lg:col-span-2' },
+    { icon: InfinityIcon, title: 'Unlimited DMs', body: 'No message caps on Pro. $4, flat.', span: '' },
+    { icon: ListChecks, title: 'Smart matching', body: 'Multiple keywords, exact word or contains, exclude words, emoji-safe.', span: '' },
+    { icon: Reply, title: 'Public replies that rotate', body: 'Add a few public replies; Murmur rotates them so it never looks like a bot.', span: 'lg:col-span-2' },
+    { icon: Zap, title: 'DM keyword replies', body: 'Someone DMs “PRICE”? They get an instant answer too.', span: '' },
+    { icon: ShieldCheck, title: 'Safe by design', body: 'Official Instagram API, one reply per comment, duplicate protection.', span: '' },
+    { icon: Tag, title: 'Per-reel or global', body: 'Different message on every reel, or one rule for everything.', span: '' },
+  ];
+  return (
+    <section className="relative px-6 py-28">
+      <SectionTitle eyebrow="Everything included" title="Small price." accent="No missing pieces." />
+      <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-4">
+        {items.map((it, k) => (
+          <motion.div {...reveal} transition={{ ...reveal.transition, delay: (k % 4) * 0.06 }} key={it.title} className={`rounded-3xl p-7 glass ${it.span}`}>
+            <it.icon className="size-6 text-coral" />
+            <h3 className="mt-5 text-lg font-semibold text-ink">{it.title}</h3>
+            <p className="mt-2 text-sm text-muted">{it.body}</p>
+          </motion.div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Pricing({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number | null }) {
+  const soldOut = seatsLeft === 0;
+  const cards = [
+    { id: 'free', plan: PLANS.free, features: [`${PLANS.free.automations} automations`, `${PLANS.free.dmsPerMonth} DMs / month`, 'All workflows', '1 Instagram account'], cta: 'Start free', highlight: false },
+    { id: 'pro', plan: PLANS.pro, features: ['Unlimited automations', 'Unlimited DMs', 'Any-word triggers', 'Rotating public replies', `${PLANS.pro.accounts} Instagram accounts`], cta: 'Go Pro', highlight: true },
+    { id: 'founder', plan: PLANS.founder, features: ['Everything in Pro', 'Free for life', 'Founding badge', 'Shape the roadmap'], cta: soldOut ? 'All seats taken' : 'Claim a seat', highlight: false },
+  ];
+  return (
+    <section id="pricing" className="relative px-6 py-28">
+      <SectionTitle eyebrow="Pricing" title="Less than a coffee." accent="Unlimited DMs." />
+      <div className="mx-auto grid max-w-5xl gap-5 md:grid-cols-3">
+        {cards.map((c, k) => (
+          <motion.div
+            {...reveal}
+            transition={{ ...reveal.transition, delay: k * 0.1 }}
+            key={c.id}
+            className={`relative flex flex-col rounded-[2rem] p-7 ${c.highlight ? 'glow-edge' : 'glass'}`}
+            style={c.highlight ? { background: 'linear-gradient(170deg,rgba(139,108,255,.18),rgba(255,107,74,.06))' } : undefined}
+          >
+            {c.highlight && <span className="chip absolute -top-3 left-7 !bg-coral !border-coral text-white">Most popular</span>}
+            {c.id === 'founder' && seatsLeft !== null && (
+              <span className="chip absolute -top-3 left-7 text-mint">{seatsLeft} of {FOUNDER_SEATS} seats left</span>
+            )}
+            <p className="text-sm font-medium text-muted">{c.plan.name}</p>
+            <p className="mt-3 flex items-baseline gap-2">
+              <span className="font-display text-6xl text-ink">{c.plan.price}</span>
+              <span className="text-sm text-faint">{c.plan.period}</span>
+            </p>
+            <p className="mt-2 text-sm text-muted">{c.plan.blurb}</p>
+            <ul className="mt-6 flex-1 space-y-3 text-sm">
+              {c.features.map((f) => (
+                <li key={f} className="flex items-center gap-2.5 text-ink"><Check className="size-4 text-mint" /> {f}</li>
+              ))}
+            </ul>
+            <button onClick={onStart} disabled={c.id === 'founder' && soldOut} className={`mt-8 w-full ${c.highlight ? 'btn-primary' : 'btn-ghost'}`}>
+              {c.cta}
+            </button>
+          </motion.div>
+        ))}
+      </div>
+      <p className="mt-8 text-center text-sm text-faint">Founding seats are given automatically to the first {FOUNDER_SEATS} accounts that sign up. No card needed.</p>
+    </section>
+  );
+}
+
+function Faq() {
+  const qs = [
+    ['Is this allowed by Instagram?', `Yes. ${BRAND} uses Instagram's official API and the “private reply” feature Meta built for exactly this. We never ask for your password.`],
+    ['Do I need a Business or Creator account?', 'Yes. Instagram only allows automated replies on professional accounts. Switching is free and takes a minute in Instagram settings.'],
+    ['What does “any-word trigger” mean?', 'Instead of waiting for a keyword, Murmur can DM everyone who comments on a reel. Great for giveaways and launches.'],
+    ['What happens after 500 DMs on Free?', 'Automations pause until next month, or you upgrade to Pro for unlimited. You’ll never be charged by surprise.'],
+    ['How do founding seats work?', `The first ${FOUNDER_SEATS} people to sign up get Pro free, for life. It's applied automatically when you create your account.`],
+    ['Can I cancel?', 'Anytime, from Settings, in one click. You keep Pro until the end of the billing period.'],
+  ];
+  const [open, setOpen] = useState<number | null>(0);
+  return (
+    <section className="relative px-6 py-28">
+      <SectionTitle eyebrow="FAQ" title="Questions," accent="answered." />
+      <div className="mx-auto max-w-3xl space-y-3">
+        {qs.map(([q, a], k) => (
+          <motion.div {...reveal} key={q} className="overflow-hidden rounded-2xl glass">
+            <button onClick={() => setOpen(open === k ? null : k)} className="flex w-full items-center justify-between px-6 py-5 text-left text-ink">
+              <span className="font-medium">{q}</span>
+              {open === k ? <Minus className="size-4 text-faint" /> : <Plus className="size-4 text-faint" />}
+            </button>
+            <motion.div initial={false} animate={{ height: open === k ? 'auto' : 0 }} className="overflow-hidden">
+              <p className="px-6 pb-5 text-muted">{a}</p>
+            </motion.div>
+          </motion.div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function FinalCta({ onStart }: { onStart: () => void }) {
+  return (
+    <section className="relative overflow-hidden px-6 py-36">
+      <Murmuration className="absolute inset-0 opacity-60" />
+      <motion.div {...reveal} className="relative z-10 mx-auto max-w-3xl text-center">
+        <Rocket className="mx-auto size-8 text-coral" />
+        <h2 className="mt-6 font-display text-[clamp(2.8rem,6vw,5rem)] leading-[0.95] text-ink">
+          Your next reel deserves <span className="italic text-gradient">a reply to everyone.</span>
+        </h2>
+        <button onClick={onStart} className="btn-primary mt-10 !px-8 !py-4 text-base">
+          Start free <ArrowRight className="size-4" />
+        </button>
+      </motion.div>
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="border-t border-white/5 px-6 py-14">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 md:flex-row">
+        <Logo />
+        <div className="flex flex-wrap justify-center gap-6 text-sm text-faint">
+          <Link to="/case-study" className="hover:text-ink">Case study</Link>
+          <Link to="/tutorial" className="hover:text-ink">Tutorial</Link>
+          <a href="/privacy" className="hover:text-ink">Privacy</a>
+          <a href="/terms" className="hover:text-ink">Terms</a>
+          <a href="/data-deletion" className="hover:text-ink">Data deletion</a>
+        </div>
+        <p className="text-xs text-faint">© 2026 {BRAND}. Not affiliated with Meta or Instagram.</p>
+      </div>
+    </footer>
+  );
+}
+
+function StickyBar({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number | null }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const on = () => setShow(window.scrollY > window.innerHeight * 0.8);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  return (
+    <motion.div
+      initial={false}
+      animate={{ y: show ? 0 : 120, opacity: show ? 1 : 0 }}
+      className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2"
+    >
+      <div className="flex items-center gap-3 rounded-full py-2 pl-5 pr-2 glass shadow-2xl">
+        <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-mint opacity-70" /><span className="relative inline-flex size-2 rounded-full bg-mint" /></span>
+        <span className="whitespace-nowrap text-sm text-ink">
+          <Gift className="mr-1 inline size-4 text-coral" />
+          Founding seats{seatsLeft !== null ? ` · ${seatsLeft} left` : ''}
+        </span>
+        <button onClick={onStart} className="btn-primary !px-5 !py-2">Claim <ArrowRight className="size-4" /></button>
+      </div>
+    </motion.div>
   );
 }

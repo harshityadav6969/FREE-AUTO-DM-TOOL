@@ -1,13 +1,48 @@
 import { getAdmin } from "./_lib/firebaseAdmin.js";
+import { matchComment, type MatchMode } from "../src/lib/matcher.js";
+import { limitsFor, isUnlimited, type PlanId } from "../src/lib/plans.js";
 
 export const config = { runtime: "nodejs", maxDuration: 20 };
 
 type Rule = {
+  id?: string;
+  name?: string;
   triggerKeyword?: string;
   resource?: string;
   isActive?: boolean;
   mediaId?: string | null;
+  matchMode?: MatchMode;
+  keywords?: string[];
+  excludeWords?: string[];
+  linkUrl?: string;
+  linkLabel?: string;
+  publicReplies?: string[];
+  onlyDms?: boolean;
 };
+
+function dmText(rule: Rule) {
+  const base = String(rule.resource || "").trim();
+  const link = String(rule.linkUrl || "").trim();
+  if (!link || base.includes(link)) return base;
+  return `${base}\n\n${rule.linkLabel ? `${rule.linkLabel}: ` : ""}${link}`;
+}
+
+async function publicReply(token: string, commentId: string, message: string) {
+  try {
+    const r = await fetch(
+      `https://graph.instagram.com/v25.0/${encodeURIComponent(commentId)}/replies?access_token=${encodeURIComponent(token)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message }),
+        signal: AbortSignal.timeout(6000),
+      }
+    );
+    if (!r.ok) console.log("[webhook] public reply failed", r.status, (await r.text()).slice(0, 200));
+  } catch (error) {
+    console.log("[webhook] public reply error", error instanceof Error ? error.message : error);
+  }
+}
 
 function json(res: any, status: number, body: unknown) {
   if (res && typeof res.status === "function") {
@@ -36,12 +71,6 @@ async function sendMessage(token: string, recipient: Record<string, string>, tex
   } catch (error) {
     return { ok: false, data: { message: error instanceof Error ? error.message : String(error) } };
   }
-}
-
-function matchesKeyword(text: string, keyword: string) {
-  const needle = keyword.trim().toLowerCase().replace(/^@/, "");
-  if (!needle) return false;
-  return text.toLowerCase().includes(needle);
 }
 
 function errorText(data: any) {
@@ -133,9 +162,23 @@ export default async function handler(req: any, res: any) {
       }
       const base = `users/${account.uid}/accounts/${account.accountId}`;
       const rules = (await db.collection(`${base}/rules`).get()).docs
-        .map((d: any) => d.data() as Rule)
-        .filter((r: Rule) => r.isActive !== false && r.triggerKeyword && r.resource);
+        .map((d: any) => ({ id: d.id, ...(d.data() as Rule) }))
+        .filter((r: Rule) => r.isActive !== false && r.resource);
       if (!rules.length) continue;
+      // Post-specific rules win over global ones.
+      rules.sort((a: Rule, b: Rule) => Number(Boolean(b.mediaId)) - Number(Boolean(a.mediaId)));
+
+      // Plan limits: Free has a monthly DM cap.
+      const userSnap = await db.doc(`users/${account.uid}`).get();
+      const plan = (userSnap.get("plan") || "free") as PlanId;
+      const month = new Date().toISOString().slice(0, 7);
+      const usageRef = db.doc(`users/${account.uid}/usage/${month}`);
+      const underLimit = async () => {
+        if (isUnlimited(plan)) return true;
+        const used = Number((await usageRef.get()).get("dms") || 0);
+        return used < limitsFor(plan).dmsPerMonth;
+      };
+      const FieldValue = admin.firestore.FieldValue;
 
       const logs = db.collection(`${base}/logs`);
 
@@ -153,22 +196,37 @@ export default async function handler(req: any, res: any) {
       const deliver = async (
         ref: any,
         rule: Rule,
-        recipient: Record<string, string>
+        recipient: Record<string, string>,
+        matched: string
       ) => {
-        const message = String(rule.resource);
+        if (!(await underLimit())) {
+          await ref.set(
+            { type: "LIMIT", ok: false, keyword: rule.triggerKeyword || "", error: "Monthly Free plan DM limit reached", at: new Date().toISOString() },
+            { merge: true }
+          );
+          return false;
+        }
+        const message = dmText(rule);
         const sent = await sendMessage(account.token, recipient, message);
+        if (sent.ok) {
+          await usageRef.set({ dms: FieldValue.increment(1), updatedAt: new Date().toISOString() }, { merge: true });
+          await db.doc(`${base}/rules/${rule.id}`).set({ sentCount: FieldValue.increment(1), lastSentAt: new Date().toISOString() }, { merge: true }).catch(() => {});
+        }
         console.log("[webhook] dm", sent.ok ? "sent" : "failed", sent.ok ? "" : JSON.stringify(sent.data));
         await ref.set(
           {
             type: sent.ok ? "DM_SENT" : "DM_FAILED",
             ok: sent.ok,
             msg: message,
-            keyword: rule.triggerKeyword,
+            keyword: matched || rule.triggerKeyword || "",
+            ruleId: rule.id || "",
+            ruleName: rule.name || "",
             ...(sent.ok ? {} : { error: errorText(sent.data) }),
             at: new Date().toISOString(),
           },
           { merge: true }
         );
+        return sent.ok;
       };
 
       for (const comment of comments) {
@@ -179,9 +237,14 @@ export default async function handler(req: any, res: any) {
         if (!text || !commentId) continue;
         if (fromId && fromId === igUserId) continue; // our own reply
 
-        const rule = rules.find(
-          (r: Rule) => matchesKeyword(text, String(r.triggerKeyword)) && (!r.mediaId || r.mediaId === mediaId)
-        );
+        let matched = "";
+        const rule = rules.find((r: Rule) => {
+          if (r.onlyDms) return false;
+          if (r.mediaId && r.mediaId !== mediaId) return false;
+          const m = matchComment(r, text);
+          if (m) matched = m;
+          return Boolean(m);
+        });
         if (!rule) continue;
 
         const ref = await claim(`c_${commentId}`, {
@@ -193,7 +256,11 @@ export default async function handler(req: any, res: any) {
           text: text.slice(0, 500),
         });
         if (!ref) continue;
-        await deliver(ref, rule, { comment_id: commentId });
+        const ok = await deliver(ref, rule, { comment_id: commentId }, matched);
+        const replies = (rule.publicReplies || []).map((r: string) => String(r).trim()).filter(Boolean);
+        if (ok && replies.length) {
+          await publicReply(account.token, commentId, replies[Math.floor(Math.random() * replies.length)]);
+        }
       }
 
       for (const event of messages) {
@@ -202,8 +269,14 @@ export default async function handler(req: any, res: any) {
         const mid = String(event.message.mid || `${senderId}_${event.timestamp || ""}`);
         if (!senderId) continue;
 
-        // DM keywords only use rules that aren't tied to a specific post.
-        const rule = rules.find((r: Rule) => !r.mediaId && matchesKeyword(text, String(r.triggerKeyword)));
+        // DM keywords only use keyword rules that aren't tied to a specific post.
+        let matched = "";
+        const rule = rules.find((r: Rule) => {
+          if (r.mediaId || (r.matchMode || "contains") === "any") return false;
+          const m = matchComment(r, text);
+          if (m) matched = m;
+          return Boolean(m);
+        });
         if (!rule) continue;
 
         const ref = await claim(`m_${mid.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 120)}`, {
@@ -214,7 +287,7 @@ export default async function handler(req: any, res: any) {
           text: text.slice(0, 500),
         });
         if (!ref) continue;
-        await deliver(ref, rule, { id: senderId });
+        await deliver(ref, rule, { id: senderId }, matched);
       }
     }
   } catch (error) {

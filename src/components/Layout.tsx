@@ -1,242 +1,193 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { NavLink, useNavigate, Outlet, useLocation } from "react-router-dom";
+import { doc, onSnapshot } from "firebase/firestore";
+import {
+  Home, Zap, Wand2, Clapperboard, ScrollText, CreditCard, Settings as SettingsIcon,
+  LogOut, Menu, Plus, Instagram, AlertTriangle, Crown, Sparkles,
+} from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "../lib/AuthContext";
 import { useIgAccounts } from "../lib/igAccounts";
-import {
-  Home,
-  LayoutGrid,
-  FileText,
-  Image as ImageIcon,
-  Users,
-  RotateCcw,
-  BarChart3,
-  CircleHelp,
-  LogOut,
-  Menu,
-  X,
-  Plus,
-  Crown,
-  Instagram,
-  AlertTriangle,
-  ChevronDown,
-} from "lucide-react";
+import { usePlan } from "../lib/billing";
+import { limitsFor, isUnlimited, PLANS } from "../lib/plans";
+import { db } from "../lib/firebase";
 import { cn } from "../lib/utils";
-import { motion, AnimatePresence } from "motion/react";
+import Logo from "./Logo";
+
+export function useMonthlyUsage() {
+  const { user } = useAuth();
+  const [dms, setDms] = useState(0);
+  useEffect(() => {
+    if (!user) return;
+    const month = new Date().toISOString().slice(0, 7);
+    return onSnapshot(
+      doc(db, `users/${user.uid}/usage/${month}`),
+      (s) => setDms(Number(s.get("dms") || 0)),
+      () => {}
+    );
+  }, [user]);
+  return dms;
+}
+
+const menu = [
+  { icon: Home, label: "Home", path: "/dashboard" },
+  { icon: Clapperboard, label: "Posts & Reels", path: "/media" },
+  { icon: Zap, label: "Automations", path: "/automation" },
+  { icon: Wand2, label: "Workflows", path: "/templates" },
+  { icon: ScrollText, label: "Activity", path: "/logs" },
+  { icon: CreditCard, label: "Plan & billing", path: "/billing" },
+  { icon: SettingsIcon, label: "Settings", path: "/settings" },
+];
 
 export default function Layout() {
   const { profile, logout } = useAuth();
-  const { primary, connected, loading, disconnectAccount } = useIgAccounts();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [contentOpen, setContentOpen] = useState(true);
+  const { primary, connected, loading } = useIgAccounts();
+  const { plan } = usePlan();
+  const dms = useMonthlyUsage();
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
-  const showReconnect =
-    !loading &&
-    !connected &&
-    !dismissed &&
-    !location.pathname.includes("connect-instagram");
+  useEffect(() => { setMobileOpen(false); }, [location.pathname]);
 
-  const menu = [
-    { icon: Home, label: "Home", path: "/dashboard" },
-    { icon: LayoutGrid, label: "Automations", path: "/automation" },
-    { icon: FileText, label: "Templates", path: "/templates" },
-  ];
+  const limits = limitsFor(plan);
+  const unlimited = isUnlimited(plan);
+  const pct = unlimited ? 100 : Math.min(100, (dms / limits.dmsPerMonth) * 100);
+
+  const showReconnect = !loading && !connected && !dismissed && !location.pathname.includes("connect-instagram");
 
   const sidebar = (
-    <>
-      <div className="px-5 pt-6 pb-4">
-        <h1 className="text-[22px] font-black tracking-tight text-black">InstaFlow</h1>
-        <div className="mt-4 flex items-center gap-3 rounded-2xl border border-black/5 bg-black/[0.03] px-3 py-2">
+    <div className="flex h-full flex-col">
+      <div className="px-5 pb-4 pt-6">
+        <Logo to="/dashboard" />
+        <div className="mt-6 flex items-center gap-3 rounded-2xl p-2.5 glass">
           <img
-            src={profile?.photoURL || `https://ui-avatars.com/api/?name=${profile?.displayName}`}
-            className="size-8 rounded-full object-cover"
+            src={primary?.profilePicture || profile?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || "U")}&background=8B6CFF&color=fff`}
+            className="size-9 rounded-full object-cover ring-2 ring-violet/40"
             alt=""
           />
           <div className="min-w-0">
-            <p className="text-xs font-bold text-black truncate">My Workspace</p>
-            <p className="text-[10px] text-black/40">Free Plan</p>
+            <p className="truncate text-sm font-semibold text-ink">{connected && primary?.username ? `@${primary.username}` : profile?.displayName}</p>
+            <p className="flex items-center gap-1 text-[11px] text-muted">
+              {plan === "founder" ? <><Crown className="size-3 text-peach" /> Founding member</> : `${PLANS[plan].name} plan`}
+            </p>
           </div>
         </div>
         <button
-          onClick={() => navigate(connected ? "/automation?new=1" : "/connect-instagram")}
-          className="mt-4 w-full bg-[#D4FF00] text-black font-bold rounded-2xl py-3 text-sm flex items-center justify-center gap-2 hover:bg-[#c6f000]"
+          onClick={() => navigate(connected ? "/media" : "/connect-instagram")}
+          className="btn-primary mt-4 w-full !py-2.5"
         >
-          <Plus className="size-4" /> New Automation
+          <Plus className="size-4" /> New automation
         </button>
       </div>
 
-      <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto">
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3">
         {menu.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
-            onClick={() => setIsMobileMenuOpen(false)}
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium",
-                isActive ? "bg-black/8 text-black font-semibold" : "text-black/60 hover:bg-black/5"
+                "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition",
+                isActive ? "bg-white/[0.07] font-semibold text-ink" : "text-muted hover:bg-white/[0.04] hover:text-ink"
               )
             }
           >
-            <item.icon className="size-4" />
-            {item.label}
+            {({ isActive }) => (
+              <>
+                {isActive && <motion.span layoutId="nav-dot" className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-gradient-to-b from-violet to-coral" />}
+                <item.icon className={cn("size-4", isActive && "text-violet-2")} />
+                {item.label}
+              </>
+            )}
           </NavLink>
         ))}
-
-        <button
-          onClick={() => setContentOpen(!contentOpen)}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-black/60 hover:bg-black/5"
-        >
-          <ImageIcon className="size-4" />
-          <span className="flex-1 text-left">My Content</span>
-          <ChevronDown className={cn("size-4 transition", contentOpen && "rotate-180")} />
-        </button>
-        {contentOpen && (
-          <div className="ml-4 space-y-0.5">
-            <NavLink
-              to="/media"
-              className={({ isActive }) =>
-                cn("flex items-center gap-3 px-3 py-2 rounded-xl text-sm", isActive ? "bg-black/8 font-semibold text-black" : "text-black/55")
-              }
-            >
-              <ImageIcon className="size-4" /> Posts & Reels
-            </NavLink>
-            <div className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-black/35">
-              <ImageIcon className="size-4" /> Stories
-            </div>
-          </div>
-        )}
-
-        <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-black/60">
-          <Users className="size-4" /> Contacts
-        </div>
-        <NavLink to="/logs" className={({ isActive }) => cn("flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm", isActive ? "bg-black/8 font-semibold" : "text-black/60")}>
-          <RotateCcw className="size-4" /> Rewind
-        </NavLink>
-        <NavLink to="/analytics" className={({ isActive }) => cn("flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm", isActive ? "bg-black/8 font-semibold" : "text-black/60")}>
-          <BarChart3 className="size-4" /> Analytics
-        </NavLink>
-        <NavLink to="/settings" className={({ isActive }) => cn("flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm", isActive ? "bg-black/8 font-semibold" : "text-black/60")}>
-          <CircleHelp className="size-4" /> Support
-        </NavLink>
       </nav>
 
-      <div className="p-4 space-y-3 border-t border-black/5">
+      <div className="space-y-3 border-t border-white/5 p-4">
         <div>
-          <div className="flex justify-between text-[11px] font-medium text-black/50 mb-1">
-            <span>DMs sent</span>
-            <span>0/500</span>
+          <div className="mb-1.5 flex justify-between text-[11px] text-muted">
+            <span>DMs this month</span>
+            <span className="text-ink">{unlimited ? `${dms} · unlimited` : `${dms}/${limits.dmsPerMonth}`}</span>
           </div>
-          <div className="h-1.5 rounded-full bg-black/10 overflow-hidden">
-            <div className="h-full w-0 bg-[#D4FF00]" />
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full rounded-full bg-gradient-to-r from-violet to-coral" style={{ width: `${unlimited ? 100 : Math.max(pct, 2)}%`, opacity: unlimited ? 0.5 : 1 }} />
           </div>
         </div>
-        <div>
-          <div className="flex justify-between text-[11px] font-medium text-black/50 mb-1">
-            <span>IG accounts</span>
-            <span>{connected ? "1/1" : "0/1"}</span>
-          </div>
-          <div className="h-1.5 rounded-full bg-black/10 overflow-hidden">
-            <div className={cn("h-full bg-[#D4FF00]", connected ? "w-full" : "w-0")} />
-          </div>
-          {connected ? (
-            <button
-              type="button"
-              onClick={async () => {
-                if (!window.confirm("Disconnect Instagram from this workspace?")) return;
-                await disconnectAccount(primary?.id);
-                navigate("/connect-instagram");
-              }}
-              className="mt-2 w-full text-[11px] font-bold text-black/45 hover:text-black"
-            >
-              Disconnect Instagram
-            </button>
-          ) : null}
-        </div>
-        <button className="w-full bg-[#D4FF00] text-black font-bold rounded-2xl py-2.5 text-sm flex items-center justify-center gap-2">
-          <Crown className="size-4" /> Upgrade
-        </button>
-        <button onClick={logout} className="w-full text-xs text-black/40 hover:text-black flex items-center justify-center gap-2 py-1">
+        {!unlimited && (
+          <button onClick={() => navigate("/billing")} className="btn-ghost w-full !py-2.5">
+            <Sparkles className="size-4 text-peach" /> Unlimited for $4
+          </button>
+        )}
+        <button onClick={logout} className="flex w-full items-center justify-center gap-2 py-1 text-xs text-faint hover:text-ink">
           <LogOut className="size-3" /> Log out
         </button>
       </div>
-    </>
+    </div>
   );
 
   return (
-    <div className="flex h-screen bg-[#F4F4F2] text-black overflow-hidden font-sans">
-      <aside className="hidden lg:flex w-64 bg-white border-r border-black/5 flex-col shrink-0">
-        {sidebar}
-      </aside>
+    <div className="app-shell flex h-screen overflow-hidden bg-night text-ink">
+      <div className="pointer-events-none fixed inset-0 z-0" style={{ background: "radial-gradient(50% 40% at 85% 0%, rgba(139,108,255,.14), transparent 70%), radial-gradient(40% 35% at 0% 100%, rgba(255,107,74,.09), transparent 70%)" }} />
+
+      <aside className="relative z-10 hidden w-64 shrink-0 border-r border-white/5 bg-night-2/60 backdrop-blur-xl lg:block">{sidebar}</aside>
 
       <AnimatePresence>
-        {isMobileMenuOpen && (
+        {mobileOpen && (
           <div className="fixed inset-0 z-[100] lg:hidden">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsMobileMenuOpen(false)} className="absolute inset-0 bg-black/40" />
-            <motion.aside initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} className="absolute top-0 left-0 bottom-0 w-72 bg-white flex flex-col">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobileOpen(false)} className="absolute inset-0 bg-black/60" />
+            <motion.aside initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ type: "spring", damping: 26, stiffness: 260 }} className="absolute bottom-0 left-0 top-0 w-72 bg-night-2">
               {sidebar}
             </motion.aside>
           </div>
         )}
       </AnimatePresence>
 
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
         {!connected && !loading && (
-          <div className="bg-orange-500 text-white text-sm px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
-            <span>Your Instagram account has been disconnected. Automations are paused until you reconnect.</span>
-            <button onClick={() => navigate("/connect-instagram")} className="bg-[#D4FF00] text-black font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap flex items-center gap-1">
-              <Instagram className="size-3.5" /> Reconnect Instagram
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-coral/20 bg-coral/10 px-4 py-2.5 text-sm text-ink">
+            <span>Instagram isn’t connected. Automations are paused until you connect.</span>
+            <button onClick={() => navigate("/connect-instagram")} className="btn-primary !px-3 !py-1.5 text-xs">
+              <Instagram className="size-3.5" /> Connect
             </button>
           </div>
         )}
-        <div className="bg-black text-white text-sm px-4 py-2.5 flex items-center justify-center gap-4 shrink-0">
-          <span>Upgrade to unlock every feature and accelerate your growth.</span>
-          <button className="bg-[#D4FF00] text-black font-bold px-3 py-1 rounded-lg text-xs">Try 14 Days For Free</button>
-        </div>
 
-        <header className="lg:hidden flex items-center justify-between p-4 bg-white border-b border-black/5">
-          <h1 className="font-black">InstaFlow</h1>
-          <button onClick={() => setIsMobileMenuOpen(true)} className="p-2">
+        <header className="flex items-center justify-between border-b border-white/5 p-4 lg:hidden">
+          <Logo to="/dashboard" />
+          <button onClick={() => setMobileOpen(true)} className="rounded-xl p-2 hover:bg-white/5" aria-label="Open menu">
             <Menu className="size-5" />
           </button>
         </header>
 
         <main className="flex-1 overflow-y-auto">
-          <div className="p-6 md:p-8 max-w-6xl mx-auto">
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            className="mx-auto max-w-6xl p-5 md:p-8"
+          >
             <Outlet />
-          </div>
+          </motion.div>
         </main>
       </div>
 
       <AnimatePresence>
         {showReconnect && (
           <div className="fixed inset-0 z-[200] flex items-center justify-center p-6">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/40" onClick={() => setDismissed(true)} />
-            <motion.div initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl text-center">
-              <div className="mx-auto size-12 rounded-full bg-orange-100 text-orange-500 flex items-center justify-center mb-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setDismissed(true)} />
+            <motion.div initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative w-full max-w-md rounded-3xl p-8 text-center glass glow-edge">
+              <div className="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-coral/15 text-coral">
                 <AlertTriangle className="size-6" />
               </div>
-              <h2 className="text-xl font-bold mb-2">Your Instagram is disconnected</h2>
-              <p className="text-sm text-black/55 mb-6">
-                Automations are paused until you reconnect an Instagram Business account. Connect now to start sending comment-to-DM replies.
-              </p>
-              <button
-                onClick={() => {
-                  setDismissed(true);
-                  navigate("/connect-instagram");
-                }}
-                className="w-full bg-[#D4FF00] text-black font-bold py-3 rounded-2xl flex items-center justify-center gap-2"
-              >
-                <Instagram className="size-4" /> Reconnect Instagram
+              <h2 className="mb-2 text-xl font-semibold">Connect your Instagram</h2>
+              <p className="mb-6 text-sm text-muted">Connect a Business or Creator account to start turning comments into DMs.</p>
+              <button onClick={() => { setDismissed(true); navigate("/connect-instagram"); }} className="btn-primary w-full">
+                <Instagram className="size-4" /> Connect Instagram
               </button>
-              <button onClick={() => setDismissed(true)} className="mt-3 text-sm text-black/40">
-                Later
-              </button>
-              {primary?.username && (
-                <p className="mt-4 text-xs text-black/35">Last account: @{primary.username}</p>
-              )}
+              <button onClick={() => setDismissed(true)} className="mt-3 text-sm text-faint hover:text-ink">Later</button>
             </motion.div>
           </div>
         )}

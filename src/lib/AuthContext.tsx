@@ -13,6 +13,16 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import type { UserProfile } from '../types';
 import { attachPendingIgToken } from './pendingIg';
 
+async function claimSeat(u: User) {
+  // Grants a founding (lifetime Pro) seat while seats remain; safe to call repeatedly.
+  try {
+    const token = await u.getIdToken();
+    await fetch('/api/billing?action=claim', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  } catch (e) {
+    console.warn('Founding seat check failed', e);
+  }
+}
+
 interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
@@ -57,6 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } catch (e) {
           console.error("Failed to create user profile", e);
         }
+        await claimSeat(nextUser);
       })();
     });
     return unsubscribe;
