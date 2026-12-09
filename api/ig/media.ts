@@ -96,9 +96,9 @@ function normalize(item: Record<string, any>) {
 
 async function fetchMedia(token: string, igUserId: string, after: string, limit: string) {
   const endpoints = [
-    "https://graph.instagram.com/v21.0/me/media",
+    "https://graph.instagram.com/v25.0/me/media",
     "https://graph.instagram.com/me/media",
-    igUserId ? `https://graph.instagram.com/v21.0/${encodeURIComponent(igUserId)}/media` : "",
+    igUserId ? `https://graph.instagram.com/v25.0/${encodeURIComponent(igUserId)}/media` : "",
   ].filter(Boolean);
   const fields =
     "id,caption,media_type,media_product_type,media_url,permalink,thumbnail_url,timestamp,like_count,comments_count";

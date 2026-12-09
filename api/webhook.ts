@@ -23,7 +23,7 @@ function json(res: any, status: number, body: unknown) {
 async function sendMessage(token: string, recipient: Record<string, string>, text: string) {
   try {
     const response = await fetch(
-      `https://graph.instagram.com/v21.0/me/messages?access_token=${encodeURIComponent(token)}`,
+      `https://graph.instagram.com/v25.0/me/messages?access_token=${encodeURIComponent(token)}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },

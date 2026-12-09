@@ -16,7 +16,7 @@ export default async function handler(request: any, response?: any) {
 
   try {
     const res = await fetch(
-      `https://graph.instagram.com/v21.0/me?fields=user_id,username,name,account_type,profile_picture_url,followers_count,media_count&access_token=${encodeURIComponent(token)}`,
+      `https://graph.instagram.com/v25.0/me?fields=user_id,username,name,account_type,profile_picture_url,followers_count,media_count&access_token=${encodeURIComponent(token)}`,
       { signal: AbortSignal.timeout(7000) }
     );
     const data = await res.json().catch(() => ({}));

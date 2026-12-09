@@ -21,9 +21,9 @@ export default async function handler(req: any, res: any) {
 
   const urls = [
     igUserId
-      ? `https://graph.instagram.com/v21.0/${encodeURIComponent(igUserId)}/subscribed_apps?subscribed_fields=comments,messages,live_comments&access_token=${encodeURIComponent(accessToken)}`
+      ? `https://graph.instagram.com/v25.0/${encodeURIComponent(igUserId)}/subscribed_apps?subscribed_fields=comments,messages,live_comments&access_token=${encodeURIComponent(accessToken)}`
       : "",
-    `https://graph.instagram.com/v21.0/me/subscribed_apps?subscribed_fields=comments,messages,live_comments&access_token=${encodeURIComponent(accessToken)}`,
+    `https://graph.instagram.com/v25.0/me/subscribed_apps?subscribed_fields=comments,messages,live_comments&access_token=${encodeURIComponent(accessToken)}`,
   ].filter(Boolean);
 
   let last: unknown = null;

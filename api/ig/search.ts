@@ -36,7 +36,7 @@ export default async function handler(request: Request) {
     try {
       const fields = `business_discovery.username(${q}){username,name,profile_picture_url,followers_count,media_count}`;
       const res = await fetch(
-        `https://graph.instagram.com/v21.0/${encodeURIComponent(igUserId)}?fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(token)}`
+        `https://graph.instagram.com/v25.0/${encodeURIComponent(igUserId)}?fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(token)}`
       );
       const data = await res.json();
       const d = data?.business_discovery;
