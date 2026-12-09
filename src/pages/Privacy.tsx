@@ -70,8 +70,15 @@ export default function Privacy() {
               </p>
             </div>
 
+            <div>
+              <h2 className="text-xl font-medium text-white mb-4 italic">6. Retention and Deletion</h2>
+              <p>
+                We keep your data only while your Instagram account is connected. Disconnecting removes your access token immediately, and you can ask us to delete all remaining data at any time.
+              </p>
+            </div>
+
             <div className="pt-8 border-t border-white/5 text-sm">
-              <p>If you have any questions about this Privacy Policy, please contact us at privacy@instaflow.example.</p>
+              <p>If you have any questions about this Privacy Policy, please contact us at boostuppmedia@gmail.com. To delete your data, see our <a className="underline" href="/data-deletion">data deletion instructions</a>.</p>
             </div>
           </div>
 

@@ -15,6 +15,8 @@ import Landing from './pages/Landing';
 import ConnectInstagramPage from './pages/ConnectInstagramPage';
 import Templates from './pages/Templates';
 import { igRedirectUri } from './lib/instagram';
+import Privacy from './pages/Privacy';
+import { Terms, DataDeletion } from './pages/Legal';
 
 let rootExchangeStarted = false;
 
@@ -201,7 +203,10 @@ export default function App() {
               </>
             }
           />
-          
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/data-deletion" element={<DataDeletion />} />
+
           <Route element={
             <ProtectedRoute>
               <Layout />

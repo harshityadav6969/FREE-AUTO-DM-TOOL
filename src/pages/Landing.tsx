@@ -185,7 +185,12 @@ export default function Landing() {
             <Instagram className="size-5" />
             <span className="font-bold tracking-tight italic">InstaFlow SaaS</span>
          </div>
-         <p className="text-xs">© 2026 InstaFlow. All rights Reserved. Meta Approved.</p>
+         <p className="text-xs">© 2026 InstaFlow. All rights reserved.</p>
+         <div className="mt-3 flex justify-center gap-5 text-xs">
+            <a href="/privacy" className="underline">Privacy Policy</a>
+            <a href="/terms" className="underline">Terms of Service</a>
+            <a href="/data-deletion" className="underline">Data Deletion</a>
+         </div>
       </footer>
 
       {/* Global Glows */}
