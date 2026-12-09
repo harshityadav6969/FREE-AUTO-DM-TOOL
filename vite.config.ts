@@ -20,7 +20,9 @@ export default defineConfig(({ mode }) => {
       host: true,
       allowedHosts: ['claim-ladder-exile.ngrok-free.dev'],
       hmr: process.env.DISABLE_HMR !== 'true',
-      proxy: {
+      // When server.ts embeds Vite as middleware, the API lives in the same
+      // process; proxying /api back to port 3000 would loop forever.
+      proxy: process.env.VITE_MIDDLEWARE === '1' ? undefined : {
         '/api': {
           target: 'http://127.0.0.1:3000',
           changeOrigin: true,

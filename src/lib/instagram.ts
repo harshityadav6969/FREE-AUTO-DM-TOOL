@@ -8,6 +8,15 @@ export const IG_SCOPES = [
   "instagram_business_manage_insights",
 ].join(",");
 
+// The address registered under "Valid OAuth Redirect URIs" in the Meta app.
+export const IG_REGISTERED_SITE = "https://free-auto-dm-tool.vercel.app";
+
+// Instagram only redirects to HTTPS addresses registered in the Meta app,
+// so plain http://localhost can never complete the login.
+export function canStartIgLogin() {
+  return window.location.protocol === "https:";
+}
+
 export function igRedirectUri() {
   const origin = window.location.origin.replace(/\/$/, "");
   return `${origin}/`;

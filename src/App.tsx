@@ -14,6 +14,7 @@ import Settings from './pages/Settings';
 import Landing from './pages/Landing';
 import ConnectInstagramPage from './pages/ConnectInstagramPage';
 import Templates from './pages/Templates';
+import { igRedirectUri } from './lib/instagram';
 
 let rootExchangeStarted = false;
 
@@ -58,7 +59,11 @@ function IgRootCallback() {
 
     (async () => {
       try {
-        const res = await axios.post("/api/ig-exchange", { code }, { timeout: 12000 });
+        const res = await axios.post(
+          "/api/ig-exchange",
+          { code, redirectUri: igRedirectUri() },
+          { timeout: 12000 }
+        );
         const token = res.data?.token || "";
         const instagramId = String(res.data?.instagramId || "");
         if (!token) throw new Error("No Instagram token");

@@ -4,13 +4,38 @@ export const config = { runtime: "nodejs", maxDuration: 10 };
 
 const CANONICAL_REDIRECT = "https://free-auto-dm-tool.vercel.app/";
 
-function resolveRedirectUri(hostHeader: string) {
+function resolveRedirectUri(hostHeader: string, requested = "") {
   const host = String(hostHeader || "")
     .split(",")[0]
     .replace(/\/$/, "")
     .toLowerCase();
+  // The redirect_uri must equal the one used on the authorize screen. The
+  // browser sends it; accept it only when it points at the host we're on.
+  if (requested) {
+    try {
+      const u = new URL(requested);
+      if (u.host.toLowerCase() === host) return requested;
+    } catch {
+      // ignore malformed values
+    }
+  }
+  if (process.env.INSTAGRAM_REDIRECT_URI) return process.env.INSTAGRAM_REDIRECT_URI;
   if (host.includes("free-auto-dm-tool.vercel.app")) return CANONICAL_REDIRECT;
-  return process.env.INSTAGRAM_REDIRECT_URI || CANONICAL_REDIRECT;
+  return CANONICAL_REDIRECT;
+}
+
+function redirectFromBody(value: unknown) {
+  if (value && typeof value === "object" && "redirectUri" in value) {
+    return String((value as { redirectUri?: string }).redirectUri || "");
+  }
+  if (typeof value === "string") {
+    try {
+      return String(JSON.parse(value).redirectUri || "");
+    } catch {
+      return "";
+    }
+  }
+  return "";
 }
 
 function header(req: { headers?: Record<string, unknown> }, name: string) {
@@ -126,8 +151,8 @@ export default async function handler(req: any, res: any) {
     }
 
     const host = header(req, "x-forwarded-host") || header(req, "host") || "free-auto-dm-tool.vercel.app";
-    const redirectUri = resolveRedirectUri(host);
     const code = await readCode(req);
+    const redirectUri = resolveRedirectUri(host, redirectFromBody(req.body));
     if (!code) return json(400, { error: "Code missing", redirectUri });
 
     const result = await exchangeCode(code, redirectUri);

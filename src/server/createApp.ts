@@ -4,7 +4,12 @@ import cors from "cors";
 import dotenv from "dotenv";
 import axios from "axios";
 import { GoogleGenAI } from "@google/genai";
-import admin from "firebase-admin";
+import { getAdmin } from "../../api/_lib/firebaseAdmin.js";
+import igExchangeHandler from "../../api/ig-exchange.js";
+import igMeHandler from "../../api/ig/me.js";
+import igSubscribeHandler from "../../api/ig/subscribe.js";
+import igRefreshHandler from "../../api/ig/refresh.js";
+import webhookHandler from "../../api/webhook.js";
 
 dotenv.config({
   path: path.resolve(process.cwd(), ".env")
@@ -88,9 +93,12 @@ export function createApp() {
   app.use(express.json());
 
   // Vercel catch-all functions often strip the /api prefix.
+  // Locally this must not run: it would send the frontend's own files
+  // (/src/main.tsx, /@vite/client, ...) to /api and 404 them.
   app.use((req, _res, next) => {
     const [pathname, query] = req.url.split("?");
     if (
+      process.env.VERCEL &&
       pathname &&
       !pathname.startsWith("/api") &&
       !pathname.startsWith("/auth") &&
@@ -108,18 +116,40 @@ export function createApp() {
   const APP_SECRET =
     process.env.INSTAGRAM_APP_SECRET || process.env.META_APP_SECRET || "";
 
-  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-    try {
-      const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-      if (!admin.apps.length) {
-        admin.initializeApp({
-          credential: admin.credential.cert(serviceAccount)
+  // Initialise Firebase Admin once (handles escaped newlines in the key).
+  getAdmin();
+
+  // Run a Vercel function under Express so local dev matches production.
+  // Web-style handlers take a single Request; Node-style take (req, res).
+  const vercel =
+    (handler: (...args: any[]) => any) =>
+    async (req: Request, res: Response) => {
+      try {
+        if (handler.length >= 2) {
+          await handler(req, res);
+          return;
+        }
+        const url = `${req.protocol}://${req.get("host")}${req.originalUrl}`;
+        const hasBody = !["GET", "HEAD"].includes(req.method);
+        const webReq = new globalThis.Request(url, {
+          method: req.method,
+          headers: req.headers as Record<string, string>,
+          body: hasBody ? JSON.stringify(req.body ?? {}) : undefined,
         });
+        const webRes: globalThis.Response = await handler(webReq);
+        res.status(webRes.status);
+        webRes.headers.forEach((value, key) => res.setHeader(key, value));
+        res.send(Buffer.from(await webRes.arrayBuffer()));
+      } catch (error) {
+        console.error("[local api]", req.path, error);
+        if (!res.headersSent) res.status(500).json({ error: "Internal error" });
       }
-    } catch (e) {
-      console.error("Failed to initialize Firebase Admin:", e);
-    }
-  }
+    };
+
+  app.all("/api/ig-exchange", vercel(igExchangeHandler));
+  app.get("/api/ig/me", vercel(igMeHandler));
+  app.post("/api/ig/subscribe", vercel(igSubscribeHandler));
+  app.all("/api/ig/refresh", vercel(igRefreshHandler));
 
   function appAccessToken() {
     return `${APP_ID}|${APP_SECRET}`;
@@ -288,13 +318,9 @@ export function createApp() {
     return res.sendStatus(403);
   };
 
-  const receiveWebhook = (req: Request, res: Response) => {
-    console.log("Webhook Event:", JSON.stringify(req.body, null, 2));
-    return res.status(200).send("EVENT_RECEIVED");
-  };
-
   app.get(["/webhook", "/api/webhook"], verifyWebhook);
-  app.post(["/webhook", "/api/webhook"], receiveWebhook);
+  // Same comment/DM automation logic as the deployed Vercel function.
+  app.post(["/webhook", "/api/webhook"], vercel(webhookHandler));
 
   app.get("/api/ig/search", async (req, res) => {
     const q = normalizeUsername(String(req.query.q || ""));

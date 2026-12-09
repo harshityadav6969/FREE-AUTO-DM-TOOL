@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
-import { buildIgAuthUrl, localAccountSuggestion } from '../lib/instagram';
+import { buildIgAuthUrl, canStartIgLogin, IG_REGISTERED_SITE, localAccountSuggestion } from '../lib/instagram';
 import { useIgAccounts } from '../lib/igAccounts';
 import axios from 'axios';
 
@@ -29,6 +29,7 @@ export default function ConnectInstagramPage() {
   const [suggestions, setSuggestions] = useState<IgAccount[]>([]);
   const [isSuggesting, setIsSuggesting] = useState(false);
   const [isOAuthLoading, setIsOAuthLoading] = useState(false);
+  const [oauthBlocked, setOauthBlocked] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const searchSeq = useRef(0);
 
@@ -97,6 +98,10 @@ export default function ConnectInstagramPage() {
   };
 
   const handleOAuth = async () => {
+    if (!canStartIgLogin()) {
+      setOauthBlocked(true);
+      return;
+    }
     setIsOAuthLoading(true);
     window.location.href = buildIgAuthUrl();
   };
@@ -266,6 +271,22 @@ export default function ConnectInstagramPage() {
         </AnimatePresence>
 
         <div className="pt-4 space-y-4">
+          {oauthBlocked && (
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900 text-left">
+              <p className="font-bold mb-1">Instagram login needs an HTTPS address</p>
+              <p className="text-amber-800/80">
+                Instagram rejects <code>{window.location.origin}</code> as a return address. Connect from the
+                live site instead, or open this app through an HTTPS tunnel whose address is added under
+                Valid OAuth Redirect URIs in your Meta app.
+              </p>
+              <a
+                href={`${IG_REGISTERED_SITE}/connect-instagram`}
+                className="inline-block mt-3 font-bold underline"
+              >
+                Open {IG_REGISTERED_SITE.replace('https://', '')}
+              </a>
+            </div>
+          )}
           {step === 'FOUND' ? (
             <button
               onClick={handleOAuth}

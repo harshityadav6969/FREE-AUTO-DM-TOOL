@@ -7,6 +7,7 @@ const PORT = Number(process.env.PORT || 3000);
 
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
+    process.env.VITE_MIDDLEWARE = "1";
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa"
