@@ -39,7 +39,8 @@ service cloud.firestore {
     // Billing fields are written only by the server (Firebase Admin).
     function billingKeys() {
       return ['plan', 'planStatus', 'founderSeat', 'founderChecked', 'stripeCustomerId',
-              'stripeSubscriptionId', 'cancelAtPeriodEnd', 'planUpdatedAt'];
+              'stripeSubscriptionId', 'cancelAtPeriodEnd', 'planUpdatedAt', 'provider', 'currency',
+              'rzSubscriptionId', 'rzStatus'];
     }
 
     // Billing state: written only by the server (Admin SDK). Owners may read their own.
