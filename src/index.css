@@ -186,4 +186,14 @@ body::after {
 @keyframes flame { 0%,100% { transform: scaleY(1) scaleX(1); } 50% { transform: scaleY(1.18) scaleX(.92); } }
 .rocket-flame { animation: flame .18s ease-in-out infinite; }
 
-.tape-text { font-family: "Inter", system-ui, sans-serif; font-weight: 800; font-size: 24px; letter-spacing: 0.02em; white-space: pre; }
+.tape-text { font-family: "Inter", system-ui, sans-serif; font-weight: 800; font-size: 21px; letter-spacing: 0.02em; white-space: pre; }
+
+/* 3D keyword orbit */
+@keyframes orbit-spin { to { transform: rotateZ(360deg); } }
+@keyframes orbit-counter {
+    from { transform: rotateZ(calc(-1 * var(--a))) rotateX(-64deg); }
+    to { transform: rotateZ(calc(-1 * var(--a) - 360deg)) rotateX(-64deg); }
+}
+.orbit-ring { transform-style: preserve-3d; animation: orbit-spin var(--dur) linear infinite; }
+.orbit-chip { transform-style: preserve-3d; animation: orbit-counter var(--dur) linear infinite; }
+@media (prefers-reduced-motion: reduce) { .orbit-ring, .orbit-chip { animation-play-state: paused; } }

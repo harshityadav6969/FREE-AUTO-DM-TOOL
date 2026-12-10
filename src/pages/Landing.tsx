@@ -58,9 +58,10 @@ export default function Landing() {
       <Holiday onStart={start} seatsLeft={seatsLeft} />
       <Vsl />
       <Gap />
-      <TapeStripes className="-my-10 h-[260px] md:h-[400px]" />
+      <TapeStripes className="my-6 aspect-[1440/380] min-h-[200px] max-h-[460px]" />
       <Story />
       <Workflows />
+      <KeywordOrbit />
       <Bento />
       <Pricing onStart={start} seatsLeft={seatsLeft} />
       <Faq />
@@ -456,6 +457,48 @@ function Workflows() {
           </motion.div>
         ))}
       </div>
+    </section>
+  );
+}
+
+function KeywordOrbit() {
+  const inner = ['LINK', '🔗', 'price?', 'GUIDE', '❤️', 'PLAN'];
+  const outer = ['how much', 'kitna hai?', 'precio', 'send pls 🙏', 'BOOK', 'info', 'waitlist', 'course', 'link??', 'need this'];
+  const Ring = ({ items, r, dur, rev }: { items: string[]; r: number; dur: number; rev?: boolean }) => (
+    <div className="orbit-ring absolute left-1/2 top-1/2" style={{ ['--dur' as any]: `${dur}s`, animationDirection: rev ? 'reverse' : 'normal' }}>
+      <div className="absolute rounded-full border border-white/10" style={{ width: r * 2, height: r * 2, left: -r, top: -r }} />
+      {items.map((w, k) => {
+        const a = (360 / items.length) * k;
+        const hot = k % 3 === 0;
+        return (
+          <div key={w} className="absolute left-0 top-0" style={{ transform: `rotateZ(${a}deg) translateX(${r}px)` }}>
+            <div className="orbit-chip" style={{ ['--a' as any]: `${a}deg`, ['--dur' as any]: `${dur}s`, animationDirection: rev ? 'reverse' : 'normal' }}>
+              <span className={`block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-4 py-2 font-mono text-sm shadow-[0_10px_30px_-10px_rgba(0,0,0,.8)] ${hot ? 'ig-gradient font-semibold text-white' : 'glass-nav text-ink'}`}>{w}</span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+  return (
+    <section className="relative overflow-hidden px-6 py-20">
+      <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(40% 50% at 50% 50%, rgba(214,41,118,.16), transparent 70%)' }} />
+      <div className="relative mx-auto h-[420px] max-w-5xl sm:h-[520px]">
+        <div className="absolute inset-0 origin-center scale-[0.58] sm:scale-100" style={{ perspective: 1100 }}>
+          <div className="absolute inset-0" style={{ transformStyle: 'preserve-3d', transform: 'rotateX(64deg)' }}>
+            <Ring items={inner} r={170} dur={26} />
+            <Ring items={outer} r={300} dur={40} rev />
+          </div>
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+            <div className="absolute inset-0 -m-10 animate-ping rounded-full bg-[#D62976]/10 [animation-duration:3s]" />
+            <img src="/murmur-icon.svg" alt="" className="animate-float relative size-28 rounded-[26%] drop-shadow-[0_25px_45px_rgba(10,132,255,.45)]" />
+          </div>
+        </div>
+      </div>
+      <motion.div {...reveal} className="relative -mt-6 text-center">
+        <h3 className="font-display text-[clamp(2rem,4.5vw,3.6rem)] leading-none text-ink">Any word. Any language. <span className="italic text-gradient">Even emoji.</span></h3>
+        <p className="mx-auto mt-4 max-w-lg text-muted">Murmur listens for the words your audience actually types, in Hinglish, Spanish or just a 🔗, and answers in seconds.</p>
+      </motion.div>
     </section>
   );
 }

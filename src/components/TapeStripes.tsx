@@ -8,10 +8,9 @@ const UNIT_A = 'Every comment answered  ✦  Murmur  ✦  ';
 const UNIT_B = 'Unlimited DMs for $4  ✦  Murmur  ✦  ';
 
 const TAPES: Tape[] = [
-  { d: 'M -80 70 Q 720 250 1520 120', fill: 'url(#tp-yellow)', ink: '#2B1E00', speed: 38, text: UNIT_A, width: 50 },
-  { d: 'M -80 330 Q 700 110 1520 300', fill: 'url(#tp-yellow)', ink: '#2B1E00', speed: -32, text: UNIT_B, width: 46 },
-  { d: 'M -80 200 Q 760 340 1520 50', fill: 'url(#tp-ig)', ink: '#FFFFFF', speed: 44, text: UNIT_A, width: 48 },
-  { d: 'M -80 400 Q 720 270 1520 230', fill: 'url(#tp-yellow)', ink: '#2B1E00', speed: -26, text: UNIT_B, width: 42 },
+  { d: 'M -100 95 Q 720 245 1540 120', fill: 'url(#tp-yellow)', ink: '#2B1E00', speed: 34, text: UNIT_A, width: 44 },
+  { d: 'M -100 235 Q 720 70 1540 215', fill: 'url(#tp-ig)', ink: '#FFFFFF', speed: -40, text: UNIT_B, width: 44 },
+  { d: 'M -100 300 Q 760 230 1540 290', fill: 'url(#tp-yellow)', ink: '#2B1E00', speed: 26, text: UNIT_B, width: 34 },
 ];
 
 export default function TapeStripes({ className = '' }: { className?: string }) {
@@ -43,7 +42,7 @@ export default function TapeStripes({ className = '' }: { className?: string }) 
 
   return (
     <div className={`pointer-events-none relative w-full overflow-hidden ${className}`} aria-hidden>
-      <svg ref={svg} viewBox="0 0 1440 440" preserveAspectRatio="xMidYMid slice" className="size-full">
+      <svg ref={svg} viewBox="0 0 1440 380" preserveAspectRatio="xMidYMid slice" className="size-full">
         <defs>
           <linearGradient id="tp-yellow" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#FFF6C9" />
@@ -72,7 +71,7 @@ export default function TapeStripes({ className = '' }: { className?: string }) 
           <g key={k}>
             <use href={`#tp-path-${k}`} stroke={t.fill} strokeWidth={t.width} fill="none" filter="url(#tp-glow)" opacity=".95" />
             <use href={`#tp-path-${k}`} stroke="#fff" strokeOpacity=".35" strokeWidth="2" fill="none" transform={`translate(0 ${-t.width / 2 + 3})`} />
-            <text className="tape-text" fill={t.ink} dy="8">
+            <text className="tape-text" fill={t.ink} dy="7">
               <textPath id={`tp-text-${k}`} href={`#tp-path-${k}`} startOffset="0">{t.text.repeat(8)}</textPath>
             </text>
           </g>
