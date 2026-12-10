@@ -33,10 +33,10 @@ export default function Murmuration({ className = '' }: { className?: string }) 
     const sizes = new Float32Array(COUNT);
     const phase = new Float32Array(COUNT);
 
-    const violet = new THREE.Color('#8B6CFF');
-    const coral = new THREE.Color('#FF6B4A');
-    const peach = new THREE.Color('#FFC48A');
-    const white = new THREE.Color('#F1EEF9');
+    const violet = new THREE.Color('#D62976');
+    const coral = new THREE.Color('#FF3B2F');
+    const peach = new THREE.Color('#FEDA75');
+    const white = new THREE.Color('#F4EFE8');
     const tmp = new THREE.Color();
 
     for (let i = 0; i < COUNT; i++) {

@@ -10,6 +10,8 @@ import { hasPendingIgToken } from '../lib/pendingIg';
 import Logo, { BRAND } from '../components/Logo';
 import Murmuration from '../components/Murmuration';
 import CommentToDm from '../components/CommentToDm';
+import HolidayTree from '../components/HolidayTree';
+import BubblePile from '../components/BubblePile';
 import { FOUNDER_SEATS, PLANS } from '../lib/plans';
 import { WORKFLOW_TEMPLATES } from '../lib/templates';
 
@@ -50,6 +52,7 @@ export default function Landing() {
     <div className="relative min-h-screen overflow-x-clip bg-night">
       <Nav onStart={start} signedIn={Boolean(user)} />
       <Hero onStart={start} seatsLeft={seatsLeft} />
+      <Holiday onStart={start} seatsLeft={seatsLeft} />
       <Vsl />
       <Gap />
       <Story />
@@ -65,22 +68,66 @@ export default function Landing() {
 }
 
 function Nav({ onStart, signedIn }: { onStart: () => void; signedIn: boolean }) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 24);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  const links: [string, string][] = [['#demo', 'Demo'], ['#workflows', 'Workflows'], ['#pricing', 'Pricing'], ['/case-study', 'Case study'], ['/tutorial', 'Tutorial']];
   return (
-    <header className="fixed inset-x-0 top-0 z-50">
-      <div className="mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-full px-4 py-2.5 glass md:px-6">
+    <header className="fixed inset-x-0 top-0 z-50 px-3">
+      <div className={`glass-nav mx-auto flex max-w-5xl items-center justify-between rounded-full py-2 pl-3 pr-2 transition-all duration-500 ${scrolled ? 'mt-3' : 'mt-5'}`}>
         <Logo />
-        <nav className="hidden items-center gap-8 text-sm text-muted md:flex">
-          <a href="#demo" className="hover:text-ink">Demo</a>
-          <a href="#workflows" className="hover:text-ink">Workflows</a>
-          <a href="#pricing" className="hover:text-ink">Pricing</a>
-          <Link to="/case-study" className="hover:text-ink">Case study</Link>
-          <Link to="/tutorial" className="hover:text-ink">Tutorial</Link>
+        <nav className="hidden items-center gap-1 text-sm text-ink/70 md:flex">
+          {links.map(([href, label]) =>
+            href.startsWith('#')
+              ? <a key={href} href={href} className="glass-nav-link px-4 py-2">{label}</a>
+              : <Link key={href} to={href} className="glass-nav-link px-4 py-2">{label}</Link>
+          )}
         </nav>
         <button onClick={onStart} className="btn-primary !px-5 !py-2.5">
           {signedIn ? 'Open dashboard' : 'Start free'} <ArrowRight className="size-4" />
         </button>
       </div>
     </header>
+  );
+}
+
+function Holiday({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number | null }) {
+  return (
+    <section className="relative overflow-hidden px-6 py-24">
+      <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 55% at 70% 50%, rgba(214,41,118,.18), transparent 70%), radial-gradient(40% 40% at 20% 30%, rgba(255,138,61,.10), transparent 70%)' }} />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_1.15fr]">
+        <motion.div {...reveal}>
+          <p className="mb-4 font-mono text-xs uppercase tracking-[0.25em] text-ig-yellow">The holiday drop ✦</p>
+          <h2 className="font-display text-[clamp(2.4rem,5vw,4.4rem)] leading-[1] text-ink">
+            Your comments are about to <span className="italic text-gradient">snow in.</span>
+          </h2>
+          <p className="mt-5 max-w-md text-lg text-muted">
+            Gift guides, sale links, last-minute bookings. December is the loudest month in the comments. Set a workflow once and every “link?” gets answered, even on Christmas morning.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <button onClick={onStart} className="btn-primary !px-7 !py-3.5 text-base">
+              <Gift className="size-4" /> Unwrap a founding seat
+            </button>
+            {seatsLeft !== null && <span className="text-sm text-muted"><span className="text-ink">{seatsLeft}</span> of {FOUNDER_SEATS} left · free for life</span>}
+          </div>
+        </motion.div>
+        <div className="relative">
+          <HolidayTree className="relative mx-auto aspect-square w-full max-w-[560px]" />
+          <div className="pointer-events-none absolute right-2 top-6 grid size-28 rotate-12 place-items-center rounded-full text-center glass-nav sm:right-8">
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-[0.25em] text-muted">Unlimited</p>
+              <p className="font-display text-3xl italic text-ink">$4</p>
+              <p className="font-mono text-[9px] uppercase tracking-[0.25em] text-muted">a month</p>
+            </div>
+          </div>
+          <p className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-[0.3em] text-faint">Drag to spin</p>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -94,7 +141,7 @@ function Hero({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number |
   return (
     <section ref={ref} className="relative flex min-h-[100svh] items-center pt-28">
       <Murmuration className="absolute inset-0 z-0" />
-      <div className="pointer-events-none absolute inset-0 z-[1]" style={{ background: 'linear-gradient(90deg, rgba(10,9,17,.82) 0%, rgba(10,9,17,.45) 45%, transparent 70%), radial-gradient(70% 60% at 60% 40%, transparent 0%, rgba(10,9,17,.5) 65%, #0A0911 100%)' }} />
+      <div className="pointer-events-none absolute inset-0 z-[1]" style={{ background: 'linear-gradient(90deg, rgba(10,9,17,.82) 0%, rgba(10,9,17,.45) 45%, transparent 70%), radial-gradient(70% 60% at 60% 40%, transparent 0%, rgba(10,9,17,.5) 65%, #07060A 100%)' }} />
 
       <motion.div style={{ y, opacity: fade }} className="relative z-10 mx-auto grid max-w-6xl items-center gap-14 px-6 lg:grid-cols-[1.25fr_1fr]">
         <div>
@@ -241,7 +288,7 @@ function Story() {
         <div className="space-y-6">
           {steps.map((s, k) => (
             <motion.div {...reveal} transition={{ ...reveal.transition, delay: k * 0.12 }} key={s.title} className="flex gap-5 rounded-3xl p-6 glass">
-              <div className="grid size-12 shrink-0 place-items-center rounded-2xl" style={{ background: 'linear-gradient(135deg,rgba(139,108,255,.25),rgba(255,107,74,.2))' }}>
+              <div className="grid size-12 shrink-0 place-items-center rounded-2xl" style={{ background: 'linear-gradient(135deg,rgba(214,41,118,.25),rgba(255,59,47,.2))' }}>
                 <s.icon className="size-5 text-violet-2" />
               </div>
               <div>
@@ -285,7 +332,7 @@ function Workflows() {
               <div className="rounded-2xl bg-white/[0.04] px-3 py-2 text-muted">
                 Comment: <span className="text-ink">{t.match === 'any' ? 'anything' : t.keywords.join(', ')}</span>
               </div>
-              <div className="ml-6 rounded-2xl rounded-tr-md px-3 py-2 text-white" style={{ background: 'linear-gradient(135deg,rgba(139,108,255,.55),rgba(255,107,74,.45))' }}>
+              <div className="ml-6 rounded-2xl rounded-tr-md px-3 py-2 text-white" style={{ background: 'linear-gradient(135deg,rgba(214,41,118,.55),rgba(255,59,47,.45))' }}>
                 {t.dm}
               </div>
             </div>
@@ -339,7 +386,7 @@ function Pricing({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: numbe
             transition={{ ...reveal.transition, delay: k * 0.1 }}
             key={c.id}
             className={`relative flex flex-col rounded-[2rem] p-7 ${c.highlight ? 'glow-edge' : 'glass'}`}
-            style={c.highlight ? { background: 'linear-gradient(170deg,rgba(139,108,255,.18),rgba(255,107,74,.06))' } : undefined}
+            style={c.highlight ? { background: 'linear-gradient(170deg,rgba(214,41,118,.18),rgba(255,59,47,.06))' } : undefined}
           >
             {c.highlight && <span className="chip absolute -top-3 left-7 !bg-coral !border-coral text-white">Most popular</span>}
             {c.id === 'founder' && seatsLeft !== null && (
@@ -416,8 +463,8 @@ function FinalCta({ onStart }: { onStart: () => void }) {
 
 function Footer() {
   return (
-    <footer className="border-t border-white/5 px-6 py-14">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 md:flex-row">
+    <footer className="relative border-t border-white/5 pt-16">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-6 md:flex-row">
         <Logo />
         <div className="flex flex-wrap justify-center gap-6 text-sm text-faint">
           <Link to="/case-study" className="hover:text-ink">Case study</Link>
@@ -427,6 +474,19 @@ function Footer() {
           <a href="/data-deletion" className="hover:text-ink">Data deletion</a>
         </div>
         <p className="text-xs text-faint">© 2026 {BRAND}. Not affiliated with Meta or Instagram.</p>
+      </div>
+
+      <div className="relative mt-14">
+        <p className="pointer-events-none relative z-10 px-6 text-center font-display text-[clamp(2.2rem,6vw,4.6rem)] leading-none text-ink">
+          Every comment gets <span className="italic text-gradient">an answer.</span>
+        </p>
+        <BubblePile className="-mt-6 h-[260px] w-full md:h-[320px]" />
+      </div>
+
+      <div className="relative z-10 flex items-center justify-center gap-2 pb-8 pt-2 text-sm text-muted">
+        Made with
+        <span className="inline-block animate-[heartbeat_1.4s_ease-in-out_infinite] text-[#FF3B5C]">♥</span>
+        for creators, by creators
       </div>
     </footer>
   );

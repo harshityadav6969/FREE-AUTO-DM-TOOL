@@ -29,7 +29,7 @@ export default function Templates() {
               <div className="rounded-2xl bg-white/[0.05] px-3 py-2 text-muted">
                 Comment: <span className="text-ink">{t.match === 'any' ? 'anything' : t.keywords.join(', ')}</span>
               </div>
-              <div className="ml-6 rounded-2xl rounded-tr-md px-3 py-2 text-white" style={{ background: 'linear-gradient(135deg,rgba(139,108,255,.55),rgba(255,107,74,.45))' }}>{t.dm}</div>
+              <div className="ml-6 rounded-2xl rounded-tr-md px-3 py-2 text-white" style={{ background: 'linear-gradient(135deg,rgba(214,41,118,.55),rgba(255,59,47,.45))' }}>{t.dm}</div>
             </div>
             <div className="mt-6 flex gap-2">
               <button onClick={() => navigate('/media')} className="btn-primary flex-1 !py-2.5 text-xs">Pick a reel <ArrowRight className="size-3.5" /></button>

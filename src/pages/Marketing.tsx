@@ -13,7 +13,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-night">
       <header className="fixed inset-x-0 top-0 z-50">
-        <div className="mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-full px-5 py-2.5 glass">
+        <div className="mx-auto mt-4 flex max-w-5xl items-center justify-between rounded-full py-2 pl-3 pr-2 glass-nav">
           <Logo />
           <div className="flex items-center gap-6 text-sm text-muted">
             <Link to="/case-study" className="hidden hover:text-ink sm:block">Case study</Link>
@@ -107,11 +107,11 @@ export function CaseStudy() {
           <div className="mt-8 grid gap-8 md:grid-cols-2">
             <label className="block">
               <span className="flex justify-between text-sm"><span>Comments on the reel</span><span className="font-mono text-ink">{comments.toLocaleString()}</span></span>
-              <input type="range" min={50} max={10000} step={50} value={comments} onChange={(e) => setComments(+e.target.value)} className="mt-3 w-full accent-[#FF6B4A]" />
+              <input type="range" min={50} max={10000} step={50} value={comments} onChange={(e) => setComments(+e.target.value)} className="mt-3 w-full accent-[#FF3B2F]" />
             </label>
             <label className="block">
               <span className="flex justify-between text-sm"><span>People who click the link</span><span className="font-mono text-ink">{rate}%</span></span>
-              <input type="range" min={1} max={60} value={rate} onChange={(e) => setRate(+e.target.value)} className="mt-3 w-full accent-[#8B6CFF]" />
+              <input type="range" min={1} max={60} value={rate} onChange={(e) => setRate(+e.target.value)} className="mt-3 w-full accent-[#D62976]" />
             </label>
           </div>
           <div className="mt-10 grid gap-4 sm:grid-cols-3">
@@ -167,7 +167,7 @@ function StepScreen({ step }: { step: number }) {
           {step === 1 && (
             <div className="grid grid-cols-3 gap-2">
               {Array.from({ length: 9 }).map((_, i) => (
-                <motion.div key={i} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: i === 4 ? 1.06 : 1 }} transition={{ delay: i * 0.06 }} className={`aspect-[4/5] rounded-xl ${i === 4 ? 'ring-2 ring-coral' : ''}`} style={{ background: `linear-gradient(${i * 40}deg, rgba(139,108,255,.6), rgba(255,107,74,.4))` }} />
+                <motion.div key={i} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: i === 4 ? 1.06 : 1 }} transition={{ delay: i * 0.06 }} className={`aspect-[4/5] rounded-xl ${i === 4 ? 'ring-2 ring-coral' : ''}`} style={{ background: `linear-gradient(${i * 40}deg, rgba(214,41,118,.6), rgba(255,59,47,.4))` }} />
               ))}
             </div>
           )}
@@ -184,7 +184,7 @@ function StepScreen({ step }: { step: number }) {
           {step === 3 && (
             <div className="space-y-3">
               <div className="flex gap-1.5"><span className="chip text-ink">LINK</span><span className="chip text-ink">link pls</span></div>
-              <div className="rounded-2xl rounded-tl-md px-3 py-2.5 text-sm text-white" style={{ background: 'linear-gradient(135deg,#8B6CFF,#FF6B4A)' }}>{t.dm}<span className="mt-1 block text-xs text-white/80">Open link: https://…</span></div>
+              <div className="rounded-2xl rounded-tl-md px-3 py-2.5 text-sm text-white" style={{ background: 'linear-gradient(135deg,#D62976,#FF3B2F)' }}>{t.dm}<span className="mt-1 block text-xs text-white/80">Open link: https://…</span></div>
               <div className="rounded-2xl bg-white/[0.04] p-3 text-xs text-muted">Try a comment: <span className="text-ink">“omg LINK please”</span> <span className="text-mint">✓ matches</span></div>
             </div>
           )}

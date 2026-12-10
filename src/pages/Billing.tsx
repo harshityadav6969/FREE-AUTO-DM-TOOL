@@ -57,7 +57,7 @@ export default function Billing() {
         </div>
 
         {plan === 'free' && !loading && (
-          <div className="flex flex-col rounded-[2rem] p-8" style={{ background: 'linear-gradient(170deg,rgba(139,108,255,.22),rgba(255,107,74,.1))' }}>
+          <div className="flex flex-col rounded-[2rem] p-8" style={{ background: 'linear-gradient(170deg,rgba(214,41,118,.22),rgba(255,59,47,.1))' }}>
             <p className="text-sm text-muted">Pro</p>
             <p className="mt-2 flex items-baseline gap-2"><span className="font-display text-6xl">$4</span><span className="text-faint">/ month</span></p>
             <ul className="mt-6 flex-1 space-y-3 text-sm">

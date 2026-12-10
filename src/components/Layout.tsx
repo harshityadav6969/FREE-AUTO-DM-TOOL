@@ -129,7 +129,7 @@ export default function Layout() {
 
   return (
     <div className="app-shell flex h-screen overflow-hidden bg-night text-ink">
-      <div className="pointer-events-none fixed inset-0 z-0" style={{ background: "radial-gradient(50% 40% at 85% 0%, rgba(139,108,255,.14), transparent 70%), radial-gradient(40% 35% at 0% 100%, rgba(255,107,74,.09), transparent 70%)" }} />
+      <div className="pointer-events-none fixed inset-0 z-0" style={{ background: "radial-gradient(50% 40% at 85% 0%, rgba(214,41,118,.14), transparent 70%), radial-gradient(40% 35% at 0% 100%, rgba(255,59,47,.09), transparent 70%)" }} />
 
       <aside className="relative z-10 hidden w-64 shrink-0 border-r border-white/5 bg-night-2/60 backdrop-blur-xl lg:block">{sidebar}</aside>
 

@@ -7,16 +7,19 @@
     --font-display: "Instrument Serif", ui-serif, Georgia, serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-    --color-night: #0A0911;
-    --color-night-2: #12101D;
-    --color-ink: #F1EEF9;
-    --color-muted: #A29DB8;
-    --color-faint: #6E6987;
-    --color-violet: #8B6CFF;
-    --color-violet-2: #C4B5FF;
-    --color-coral: #FF6B4A;
-    --color-peach: #FFC48A;
+    --color-night: #07060A;
+    --color-night-2: #110D10;
+    --color-ink: #F4EFE8;
+    --color-muted: #B9B0A7;
+    --color-faint: #7D756E;
+    --color-violet: #D62976;
+    --color-violet-2: #FF9EC4;
+    --color-coral: #FF3B2F;
+    --color-peach: #FEDA75;
     --color-mint: #4BE3B0;
+    --color-ig-purple: #962FBF;
+    --color-ig-blue: #4F5BD5;
+    --color-ig-yellow: #FEDA75;
 }
 
 :root {
@@ -75,7 +78,7 @@ body::after {
     inset: -1px;
     border-radius: inherit;
     padding: 1px;
-    background: linear-gradient(135deg, rgba(139, 108, 255, 0.8), rgba(255, 107, 74, 0.5) 50%, rgba(255, 255, 255, 0.05));
+    background: linear-gradient(135deg, rgba(214, 41, 118, 0.8), rgba(255, 59, 47, 0.5) 50%, rgba(255, 255, 255, 0.05));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -83,7 +86,7 @@ body::after {
 }
 
 .text-gradient {
-    background: linear-gradient(100deg, #C4B5FF 0%, #FF8A6B 55%, #FFC48A 100%);
+    background: linear-gradient(100deg, #FEDA75 0%, #FF8A3D 25%, #FF3B2F 50%, #D62976 75%, #962FBF 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -91,10 +94,13 @@ body::after {
 
 .btn-primary {
     @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white transition;
-    background: linear-gradient(135deg, #8B6CFF, #FF6B4A);
-    box-shadow: 0 10px 40px -10px rgba(255, 107, 74, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    background: linear-gradient(120deg, #FF8A3D 0%, #FF3B2F 35%, #D62976 70%, #962FBF 100%);
+    background-size: 160% 100%;
+    background-position: 0% 0;
+    transition: background-position .5s var(--ease-out), transform .2s, filter .2s;
+    box-shadow: 0 10px 40px -10px rgba(255, 59, 47, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
-.btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn-primary:hover { background-position: 100% 0; transform: translateY(-1px); }
 .btn-primary:disabled { opacity: 0.5; transform: none; }
 
 .btn-ghost {
@@ -109,7 +115,7 @@ body::after {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.09);
 }
-.input:focus { border-color: rgba(139, 108, 255, 0.7); box-shadow: 0 0 0 4px rgba(139, 108, 255, 0.15); }
+.input:focus { border-color: rgba(214, 41, 118, 0.7); box-shadow: 0 0 0 4px rgba(214, 41, 118, 0.15); }
 
 .chip {
     @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium;
@@ -121,7 +127,7 @@ body::after {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-::selection { background: rgba(139, 108, 255, 0.35); color: #fff; }
+::selection { background: rgba(214, 41, 118, 0.35); color: #fff; }
 
 @keyframes float-y {
     0%, 100% { transform: translateY(0); }
@@ -134,14 +140,14 @@ body::after {
 
 /* Bridge: older light-styled pages inside the app shell render in the dark theme. */
 .app-shell .bg-white, .app-shell .bg-\[\#F4F4F2\] { background-color: rgba(255, 255, 255, 0.04) !important; }
-.app-shell .bg-black { background-image: linear-gradient(135deg, #8B6CFF, #FF6B4A) !important; color: #fff !important; }
-.app-shell .bg-\[\#D4FF00\] { background-image: linear-gradient(135deg, #8B6CFF, #FF6B4A) !important; color: #fff !important; }
+.app-shell .bg-black { background-image: linear-gradient(135deg, #D62976, #FF3B2F) !important; color: #fff !important; }
+.app-shell .bg-\[\#D4FF00\] { background-image: linear-gradient(135deg, #D62976, #FF3B2F) !important; color: #fff !important; }
 .app-shell .text-black { color: var(--color-ink) !important; }
 .app-shell [class*="text-black/"] { color: var(--color-muted) !important; }
 .app-shell [class*="border-black/"] { border-color: rgba(255, 255, 255, 0.09) !important; }
 .app-shell [class*="bg-black/"] { background-color: rgba(255, 255, 255, 0.05) !important; }
-.app-shell .bg-red-50 { background-color: rgba(255, 107, 74, 0.1) !important; }
-.app-shell .text-red-600, .app-shell .text-red-700 { color: #FF8A6B !important; }
+.app-shell .bg-red-50 { background-color: rgba(255, 59, 47, 0.1) !important; }
+.app-shell .text-red-600, .app-shell .text-red-700 { color: #FF8A3D !important; }
 .app-shell input:not(.input), .app-shell textarea:not(.input), .app-shell select { color: var(--color-ink); }
 
 /* Hero entrance in pure CSS so it never waits on JavaScript */
@@ -150,3 +156,20 @@ body::after {
 .rise { animation: rise 0.9s var(--ease-out) both; }
 .rise-blur { animation: rise-blur 1.1s var(--ease-out) both; }
 @media (prefers-reduced-motion: reduce) { .rise, .rise-blur { animation: none; } }
+
+/* Instagram-style gradient helpers */
+.ig-gradient { background-image: linear-gradient(120deg, #FEDA75, #FF8A3D 22%, #FF3B2F 45%, #D62976 70%, #962FBF 88%, #4F5BD5); }
+.ig-ring { padding: 2px; border-radius: 9999px; background: conic-gradient(from 200deg, #FEDA75, #FF8A3D, #FF3B2F, #D62976, #962FBF, #4F5BD5, #FEDA75); }
+
+/* Frosted glass navigation */
+.glass-nav {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 20px 60px -20px rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+}
+.glass-nav-link { position: relative; border-radius: 9999px; transition: color .2s, background .2s; }
+.glass-nav-link:hover { color: #fff; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+
+@keyframes heartbeat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.3); } 30% { transform: scale(1); } 45% { transform: scale(1.18); } }

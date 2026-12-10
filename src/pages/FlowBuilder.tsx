@@ -311,7 +311,7 @@ function RuleCard({ rule, onEdit, onToggle, onDelete }: { key?: string; rule: Ru
         {d.excludeWords.map((k) => <span key={k} className="chip text-coral/80 line-through decoration-coral/50">{k}</span>)}
       </div>
 
-      <div className="mt-4 rounded-2xl rounded-tl-md px-3.5 py-2.5 text-sm text-white" style={{ background: 'linear-gradient(135deg,rgba(139,108,255,.45),rgba(255,107,74,.35))' }}>
+      <div className="mt-4 rounded-2xl rounded-tl-md px-3.5 py-2.5 text-sm text-white" style={{ background: 'linear-gradient(135deg,rgba(214,41,118,.45),rgba(255,59,47,.35))' }}>
         <p className="line-clamp-2">{d.dm}</p>
         {d.linkUrl && <p className="mt-1 truncate text-xs text-white/75">🔗 {d.linkUrl}</p>}
       </div>
@@ -494,7 +494,7 @@ function Editor({ draft, mediaId, onClose, onSave }: { draft: Draft; mediaId: st
                 {result ? (
                   <>
                     <p className="flex items-center gap-2 text-xs text-mint"><Check className="size-3.5" /> Matches{result !== '*' ? ` “${result}”` : ''}, this DM would be sent:</p>
-                    <div className="max-w-[85%] rounded-2xl rounded-tl-md px-3.5 py-2.5 text-sm text-white" style={{ background: 'linear-gradient(135deg,#8B6CFF,#FF6B4A)' }}>
+                    <div className="max-w-[85%] rounded-2xl rounded-tl-md px-3.5 py-2.5 text-sm text-white" style={{ background: 'linear-gradient(135deg,#D62976,#FF3B2F)' }}>
                       {d.dm || '…'}
                       {d.linkUrl && <span className="mt-1 block text-xs text-white/80">{d.linkLabel ? `${d.linkLabel}: ` : ''}{d.linkUrl}</span>}
                     </div>
