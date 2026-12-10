@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { getAdmin } from "./_lib/firebaseAdmin.js";
+import { getAdmin, firebaseProblem } from "./_lib/firebaseAdmin.js";
 import { FOUNDER_SEATS, PRO_PRICE } from "../src/lib/plans.js";
 import {
   razorpayKeys, planIdFor, createSubscription, cancelSubscription,
@@ -90,6 +90,15 @@ async function setPlanForCustomer(db: any, customerId: string, data: Record<stri
 }
 
 export default async function handler(req: any, res?: any) {
+  try {
+    return await route(req, res);
+  } catch (error) {
+    console.log("[billing] failed", error instanceof Error ? error.message : error);
+    return send(res, 500, { error: firebaseProblem(error) });
+  }
+}
+
+async function route(req: any, res?: any) {
   const url = new URL(String(req.url || ""), "https://localhost");
   const action = String(req.query?.action || url.searchParams.get("action") || "");
   const admin = getAdmin();
