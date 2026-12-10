@@ -58,7 +58,7 @@ export default function Landing() {
       <Holiday onStart={start} seatsLeft={seatsLeft} />
       <Vsl />
       <Gap />
-      <TapeStripes className="my-6 aspect-[1440/380] min-h-[200px] max-h-[460px]" />
+      <TapeStripes className="aspect-[1440/380] min-h-[170px] max-h-[460px] sm:my-6" />
       <Story />
       <Workflows />
       <KeywordOrbit />
@@ -152,7 +152,7 @@ function LaunchBand() {
     { to: 4, prefix: '$', label: 'a month for unlimited' },
   ];
   return (
-    <section ref={ref} className="relative overflow-hidden px-6 py-28">
+    <section ref={ref} className="relative overflow-hidden px-6 py-16 sm:py-28">
       <div className="pointer-events-none absolute inset-0 opacity-[0.35] [mask-image:linear-gradient(90deg,transparent,#000_15%,#000_85%,transparent)]">
         {[0, 1].map((row) => (
           <div key={row} className={`flex w-max gap-3 ${row ? 'mt-[230px] [animation-direction:reverse]' : 'mt-10'} animate-marquee`}>
@@ -190,7 +190,7 @@ function LaunchBand() {
 
 function Holiday({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number | null }) {
   return (
-    <section className="relative overflow-hidden px-6 py-24">
+    <section className="relative overflow-hidden px-6 py-16 sm:py-24">
       <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(55% 60% at 72% 52%, rgba(160,22,32,.55), rgba(110,14,24,.25) 45%, transparent 75%), radial-gradient(40% 40% at 20% 30%, rgba(255,138,61,.08), transparent 70%)' }} />
       <div className="relative mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_1.15fr]">
         <motion.div {...reveal}>
@@ -322,7 +322,7 @@ function Vsl() {
   };
 
   return (
-    <section id="demo" className="relative px-6 py-28">
+    <section id="demo" className="relative px-6 py-16 sm:py-28">
       <SectionTitle eyebrow="The 2-minute version" title="Give us two minutes." accent="We'll give you your evenings back." />
       <motion.div {...reveal} className="relative mx-auto max-w-5xl">
         <div ref={box} className="relative aspect-video overflow-hidden rounded-[1.5rem] bg-black glow-edge sm:rounded-[2rem]">
@@ -368,7 +368,7 @@ function Gap() {
     ['Setup time', '30+ minutes', 'Under 2 minutes'],
   ];
   return (
-    <section className="relative px-6 py-28">
+    <section className="relative px-6 py-16 sm:py-28">
       <SectionTitle
         eyebrow="The gap"
         title="DM tools got bloated."
@@ -400,7 +400,7 @@ function Story() {
     { icon: Send2, title: 'Murmur replies for you', body: 'Every matching comment gets a DM in seconds, plus an optional public reply so the algorithm sees engagement.' },
   ];
   return (
-    <section className="relative px-6 py-28">
+    <section className="relative px-6 py-16 sm:py-28">
       <SectionTitle eyebrow="How it works" title="Three steps." accent="Then it runs itself." />
       <div className="mx-auto grid max-w-6xl items-start gap-16 lg:grid-cols-2">
         <div className="space-y-6">
@@ -431,7 +431,7 @@ function Send2(props: React.SVGProps<SVGSVGElement>) {
 
 function Workflows() {
   return (
-    <section id="workflows" className="relative px-6 py-28">
+    <section id="workflows" className="relative px-6 py-16 sm:py-28">
       <SectionTitle eyebrow="Workflows" title="Pre-built for" accent="how creators actually sell." sub="Apply one to any reel or post in a tap, then tweak the words." />
       <div className="mx-auto grid max-w-6xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {WORKFLOW_TEMPLATES.map((t, k) => (
@@ -485,10 +485,10 @@ function KeywordOrbit() {
     </div>
   );
   return (
-    <section className="relative overflow-hidden px-6 py-20">
+    <section className="relative overflow-hidden px-6 py-6 sm:py-20">
       <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(40% 50% at 50% 50%, rgba(214,41,118,.16), transparent 70%)' }} />
-      <div className="relative mx-auto h-[300px] max-w-5xl sm:h-[520px]">
-        <div className="absolute inset-0 origin-center scale-[0.58] sm:scale-100" style={{ perspective: 1100 }}>
+      <div className="relative mx-auto h-[230px] max-w-5xl sm:h-[520px]">
+        <div className="absolute inset-0 origin-center scale-[0.52] sm:scale-100" style={{ perspective: 1100 }}>
           <div className="absolute inset-0" style={{ transformStyle: 'preserve-3d', transform: 'rotateX(64deg)' }}>
             <Ring items={inner} r={170} dur={26} />
             <Ring items={outer} r={300} dur={40} rev />
@@ -499,7 +499,7 @@ function KeywordOrbit() {
           </div>
         </div>
       </div>
-      <motion.div {...reveal} className="relative -mt-6 text-center">
+      <motion.div {...reveal} className="relative mt-0 text-center sm:-mt-6">
         <h3 className="font-display text-[clamp(2rem,4.5vw,3.6rem)] leading-none text-ink">Any word. Any language. <span className="italic text-gradient">Even emoji.</span></h3>
         <p className="mx-auto mt-4 max-w-lg text-muted">Murmur listens for the words your audience actually types, in Hinglish, Spanish or just a 🔗, and answers in seconds.</p>
       </motion.div>
@@ -518,7 +518,7 @@ function Bento() {
     { icon: Tag, title: 'Per-reel or global', body: 'Different message on every reel, or one rule for everything.', span: '' },
   ];
   return (
-    <section className="relative px-6 py-28">
+    <section className="relative px-6 py-16 sm:py-28">
       <SectionTitle eyebrow="Everything included" title="Small price." accent="No missing pieces." />
       <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-4">
         {items.map((it, k) => (
@@ -541,7 +541,7 @@ function Pricing({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: numbe
     { id: 'founder', plan: PLANS.founder, features: ['Everything in Pro', 'Free for life', 'Founding badge', 'Shape the roadmap'], cta: soldOut ? 'All seats taken' : 'Claim a seat', highlight: false },
   ];
   return (
-    <section id="pricing" className="relative px-6 py-28">
+    <section id="pricing" className="relative px-6 py-16 sm:py-28">
       <SectionTitle eyebrow="Pricing" title="Less than a coffee." accent="Unlimited DMs." />
       <div className="mx-auto grid max-w-5xl gap-5 md:grid-cols-3">
         {cards.map((c, k) => (
@@ -589,7 +589,7 @@ function Faq() {
   ];
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section className="relative px-6 py-28">
+    <section className="relative px-6 py-16 sm:py-28">
       <SectionTitle eyebrow="FAQ" title="Questions," accent="answered." />
       <div className="mx-auto max-w-3xl space-y-3">
         {qs.map(([q, a], k) => (
@@ -610,7 +610,7 @@ function Faq() {
 
 function FinalCta({ onStart }: { onStart: () => void }) {
   return (
-    <section className="relative overflow-hidden px-6 py-36">
+    <section className="relative overflow-hidden px-6 py-20 sm:py-36">
       <Murmuration className="absolute inset-0 opacity-60" />
       <motion.div {...reveal} className="relative z-10 mx-auto max-w-3xl text-center">
         <Rocket className="mx-auto size-8 text-coral" />
@@ -627,30 +627,32 @@ function FinalCta({ onStart }: { onStart: () => void }) {
 
 function Footer() {
   return (
-    <footer className="relative border-t border-white/5 pt-16">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-6 md:flex-row">
-        <Logo />
-        <div className="flex flex-wrap justify-center gap-6 text-sm text-faint">
-          <Link to="/case-study" className="hover:text-ink">Case study</Link>
-          <Link to="/tutorial" className="hover:text-ink">Tutorial</Link>
-          <a href="/privacy" className="hover:text-ink">Privacy</a>
-          <a href="/terms" className="hover:text-ink">Terms</a>
-          <a href="/data-deletion" className="hover:text-ink">Data deletion</a>
-        </div>
-        <p className="text-xs text-faint">© 2026 {BRAND}. Not affiliated with Meta or Instagram.</p>
-      </div>
-
-      <div className="relative mt-14">
+    <footer className="relative border-t border-white/5 pt-12 sm:pt-16">
+      <div className="relative">
         <p className="pointer-events-none relative z-10 px-6 text-center font-display text-[clamp(2.2rem,6vw,4.6rem)] leading-none text-ink">
           Every comment gets <span className="italic text-gradient">an answer.</span>
         </p>
-        <BubblePile className="-mt-6 h-[260px] w-full md:h-[320px]" />
+        <BubblePile className="-mt-6 h-[240px] w-full md:h-[320px]" />
       </div>
 
-      <div className="relative z-10 flex items-center justify-center gap-2 pb-28 pt-4 text-sm text-muted">
+      <div className="relative z-10 flex items-center justify-center gap-2 pb-6 pt-4 text-sm text-muted">
         Made with
         <span className="inline-block animate-[heartbeat_1.4s_ease-in-out_infinite] text-[#FF3B5C]">♥</span>
         for creators, by creators
+      </div>
+
+      <div className="border-t border-white/5 px-6 pb-8 pt-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 md:flex-row">
+          <Logo />
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-faint">
+            <Link to="/case-study" className="hover:text-ink">Case study</Link>
+            <Link to="/tutorial" className="hover:text-ink">Tutorial</Link>
+            <a href="/privacy" className="hover:text-ink">Privacy</a>
+            <a href="/terms" className="hover:text-ink">Terms</a>
+            <a href="/data-deletion" className="hover:text-ink">Data deletion</a>
+          </div>
+          <p className="text-center text-xs text-faint">© 2026 {BRAND}. Not affiliated with Meta or Instagram.</p>
+        </div>
       </div>
     </footer>
   );
@@ -659,7 +661,18 @@ function Footer() {
 function StickyBar({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number | null }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
-    const on = () => setShow(window.scrollY > window.innerHeight * 0.8);
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY;
+      const past = y > window.innerHeight * 0.8;
+      const nearEnd = y + window.innerHeight > document.body.scrollHeight - 200;
+      // Phones: tuck it away while reading downwards so it never covers headings.
+      const dy = y - last;
+      if (Math.abs(dy) < 6) return;
+      if (window.innerWidth < 768) setShow(past && !nearEnd && dy < 0);
+      else setShow(past && !nearEnd);
+      last = y;
+    };
     on();
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);

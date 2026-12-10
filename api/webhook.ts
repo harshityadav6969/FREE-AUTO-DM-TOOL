@@ -165,12 +165,18 @@ export default async function handler(req: any, res: any) {
         .map((d: any) => ({ id: d.id, ...(d.data() as Rule) }))
         .filter((r: Rule) => r.isActive !== false && r.resource);
       if (!rules.length) continue;
+
+      // Plan comes from billing/{uid}, which only the server can write.
+      const billSnap = await db.doc(`billing/${account.uid}`).get();
+      const plan = (["pro", "founder"].includes(billSnap.get("plan")) ? billSnap.get("plan") : "free") as PlanId;
+      // Free plan: only the 3 oldest active automations run.
+      if (!isUnlimited(plan)) {
+        const ts = (r: any) => (r.createdAt?.toMillis ? r.createdAt.toMillis() : Date.parse(r.createdAt || "") || 0);
+        rules.sort((a: any, b: any) => ts(a) - ts(b));
+        rules.splice(limitsFor(plan).automations);
+      }
       // Post-specific rules win over global ones.
       rules.sort((a: Rule, b: Rule) => Number(Boolean(b.mediaId)) - Number(Boolean(a.mediaId)));
-
-      // Plan limits: Free has a monthly DM cap.
-      const userSnap = await db.doc(`users/${account.uid}`).get();
-      const plan = (userSnap.get("plan") || "free") as PlanId;
       const month = new Date().toISOString().slice(0, 7);
       const usageRef = db.doc(`users/${account.uid}/usage/${month}`);
       const underLimit = async () => {

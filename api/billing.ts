@@ -56,13 +56,29 @@ function stripe() {
   return key ? new Stripe(key) : null;
 }
 
+/**
+ * Billing state lives in billing/{uid}, which clients can never write (Firestore rules deny it).
+ * A display copy of the plan is mirrored onto users/{uid}; nothing on the server trusts that copy.
+ */
+const MIRROR = ["plan", "planStatus", "founderSeat", "cancelAtPeriodEnd", "planUpdatedAt"];
+function mirrorOf(data: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(data).filter(([k]) => MIRROR.includes(k)));
+}
+async function saveBilling(db: any, uid: string, data: Record<string, unknown>) {
+  const batch = db.batch();
+  batch.set(db.doc(`billing/${uid}`), data, { merge: true });
+  const mirror = mirrorOf(data);
+  if (Object.keys(mirror).length) batch.set(db.doc(`users/${uid}`), mirror, { merge: true });
+  await batch.commit();
+}
+
 async function setPlanForCustomer(db: any, customerId: string, data: Record<string, unknown>) {
-  const snap = await db.collection("users").where("stripeCustomerId", "==", customerId).limit(1).get();
+  const snap = await db.collection("billing").where("stripeCustomerId", "==", customerId).limit(1).get();
   if (snap.empty) return;
   const doc = snap.docs[0];
   // Founding members keep their lifetime plan whatever Stripe says.
-  if (doc.get("plan") === "founder") return doc.ref.set({ ...data, plan: "founder" }, { merge: true });
-  await doc.ref.set(data, { merge: true });
+  const next = doc.get("plan") === "founder" ? { ...data, plan: "founder" } : data;
+  await saveBilling(db, doc.id, next);
 }
 
 export default async function handler(req: any, res?: any) {
@@ -95,16 +111,14 @@ export default async function handler(req: any, res?: any) {
       const session = event.data.object as Stripe.Checkout.Session;
       const uid = session.client_reference_id;
       if (uid) {
-        await db.doc(`users/${uid}`).set(
-          {
-            stripeCustomerId: String(session.customer || ""),
-            stripeSubscriptionId: String(session.subscription || ""),
-            plan: "pro",
-            planStatus: "active",
-            planUpdatedAt: new Date().toISOString(),
-          },
-          { merge: true }
-        );
+        const current = await db.doc(`billing/${uid}`).get();
+        await saveBilling(db, uid, {
+          stripeCustomerId: String(session.customer || ""),
+          stripeSubscriptionId: String(session.subscription || ""),
+          plan: current.get("plan") === "founder" ? "founder" : "pro",
+          planStatus: "active",
+          planUpdatedAt: new Date().toISOString(),
+        });
       }
     } else if (event.type.startsWith("customer.subscription.")) {
       const sub = event.data.object as Stripe.Subscription;
@@ -123,22 +137,26 @@ export default async function handler(req: any, res?: any) {
   if (!admin || !db) return send(res, 503, { error: "Server is missing FIREBASE_SERVICE_ACCOUNT" });
   const decoded = await uidFrom(req, admin);
   if (!decoded) return send(res, 401, { error: "Sign in first" });
+  const billRef = db.doc(`billing/${decoded.uid}`);
   const userRef = db.doc(`users/${decoded.uid}`);
 
   if (action === "claim") {
     const result = await db.runTransaction(async (tx: any) => {
       const launchRef = db.doc("meta/launch");
-      const [launch, user] = await Promise.all([tx.get(launchRef), tx.get(userRef)]);
-      if (user.get("plan") === "founder") return { plan: "founder", claimed: Number(launch.get("founders") || 0) };
-      if (user.get("founderChecked")) return { plan: user.get("plan") || "free", claimed: Number(launch.get("founders") || 0) };
-      const claimed = Number(launch.get("founders") || 0);
-      if (claimed >= FOUNDER_SEATS) {
-        tx.set(userRef, { founderChecked: true }, { merge: true });
-        return { plan: user.get("plan") || "free", claimed };
+      const [launch, bill] = await Promise.all([tx.get(launchRef), tx.get(billRef)]);
+      const claimedNow = Number(launch.get("founders") || 0);
+      if (bill.get("plan") === "founder") return { plan: "founder", claimed: claimedNow };
+      if (bill.get("founderChecked")) return { plan: bill.get("plan") || "free", claimed: claimedNow };
+      if (claimedNow >= FOUNDER_SEATS) {
+        tx.set(billRef, { founderChecked: true }, { merge: true });
+        return { plan: bill.get("plan") || "free", claimed: claimedNow };
       }
-      tx.set(launchRef, { founders: claimed + 1 }, { merge: true });
-      tx.set(userRef, { plan: "founder", founderSeat: claimed + 1, founderChecked: true, planUpdatedAt: new Date().toISOString() }, { merge: true });
-      return { plan: "founder", seat: claimed + 1, claimed: claimed + 1 };
+      const seat = claimedNow + 1;
+      const data = { plan: "founder", founderSeat: seat, founderChecked: true, planUpdatedAt: new Date().toISOString() };
+      tx.set(launchRef, { founders: seat }, { merge: true });
+      tx.set(billRef, data, { merge: true });
+      tx.set(userRef, mirrorOf(data), { merge: true });
+      return { plan: "founder", seat, claimed: seat };
     });
     return send(res, 200, result);
   }
@@ -147,13 +165,13 @@ export default async function handler(req: any, res?: any) {
   if (!s) return send(res, 503, { error: "Payments are not set up yet (STRIPE_SECRET_KEY missing)" });
 
   if (action === "checkout") {
-    const user = await userRef.get();
-    if (user.get("plan") === "founder") return send(res, 400, { error: "You already have Pro for life" });
-    let customer = String(user.get("stripeCustomerId") || "");
+    const bill = await billRef.get();
+    if (bill.get("plan") === "founder") return send(res, 400, { error: "You already have Pro for life" });
+    let customer = String(bill.get("stripeCustomerId") || "");
     if (!customer) {
       const c = await s.customers.create({ email: decoded.email || undefined, metadata: { uid: decoded.uid } });
       customer = c.id;
-      await userRef.set({ stripeCustomerId: customer }, { merge: true });
+      await billRef.set({ stripeCustomerId: customer }, { merge: true });
     }
     const priceId = process.env.STRIPE_PRICE_ID;
     const session = await s.checkout.sessions.create({
@@ -181,8 +199,8 @@ export default async function handler(req: any, res?: any) {
   }
 
   if (action === "portal") {
-    const user = await userRef.get();
-    const customer = String(user.get("stripeCustomerId") || "");
+    const bill = await billRef.get();
+    const customer = String(bill.get("stripeCustomerId") || "");
     if (!customer) return send(res, 400, { error: "No subscription yet" });
     const portal = await s.billingPortal.sessions.create({ customer, return_url: `${origin(req)}/billing` });
     return send(res, 200, { url: portal.url });
