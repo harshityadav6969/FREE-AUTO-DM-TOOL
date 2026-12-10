@@ -99,7 +99,7 @@ function Nav({ onStart, signedIn }: { onStart: () => void; signedIn: boolean }) 
 function Holiday({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number | null }) {
   return (
     <section className="relative overflow-hidden px-6 py-24">
-      <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(60% 55% at 70% 50%, rgba(214,41,118,.18), transparent 70%), radial-gradient(40% 40% at 20% 30%, rgba(255,138,61,.10), transparent 70%)' }} />
+      <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(55% 60% at 72% 52%, rgba(160,22,32,.55), rgba(110,14,24,.25) 45%, transparent 75%), radial-gradient(40% 40% at 20% 30%, rgba(255,138,61,.08), transparent 70%)' }} />
       <div className="relative mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_1.15fr]">
         <motion.div {...reveal}>
           <p className="mb-4 font-mono text-xs uppercase tracking-[0.25em] text-ig-yellow">The holiday drop ✦</p>
@@ -117,12 +117,12 @@ function Holiday({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: numbe
           </div>
         </motion.div>
         <div className="relative">
-          <HolidayTree className="relative mx-auto aspect-square w-full max-w-[560px]" />
-          <div className="pointer-events-none absolute right-0 top-2 grid size-20 rotate-12 place-items-center rounded-full text-center glass-nav sm:right-8 sm:top-6 sm:size-28">
+          <HolidayTree className="relative mx-auto aspect-square w-full max-w-[560px] [mask-image:radial-gradient(78%_78%_at_50%_45%,#000_72%,transparent_100%)]" />
+          <div className="pointer-events-none absolute right-0 top-2 grid size-24 rotate-12 place-items-center rounded-full text-center shadow-[0_20px_50px_-15px_rgba(0,0,0,.7)] sm:right-6 sm:top-6 sm:size-32" style={{ background: '#F6EEE3', outline: '2px dashed rgba(160,22,32,.35)', outlineOffset: '-7px' }}>
             <div>
-              <p className="font-mono text-[9px] uppercase tracking-[0.25em] text-muted">Unlimited</p>
-              <p className="font-display text-3xl italic text-ink">$4</p>
-              <p className="font-mono text-[9px] uppercase tracking-[0.25em] text-muted">a month</p>
+              <p className="font-mono text-[9px] uppercase tracking-[0.25em] text-[#9B1C24]">Unlimited</p>
+              <p className="font-display text-3xl italic leading-none text-[#7A1018] sm:text-4xl">$4</p>
+              <p className="font-mono text-[9px] uppercase tracking-[0.25em] text-[#9B1C24]">a month</p>
             </div>
           </div>
           <p className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-[0.3em] text-faint">Drag to spin</p>
