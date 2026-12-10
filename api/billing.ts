@@ -94,8 +94,7 @@ export default async function handler(req: any, res?: any) {
     return await route(req, res);
   } catch (error) {
     console.log("[billing] failed", error instanceof Error ? error.message : error);
-    const detail = String((error as any)?.message || "").replace(/[\w.+-]+@[\w.-]+/g, "<account>").slice(0, 220);
-    return send(res, 500, { error: firebaseProblem(error), code: (error as any)?.code ?? null, detail });
+    return send(res, 500, { error: firebaseProblem(error) });
   }
 }
 
