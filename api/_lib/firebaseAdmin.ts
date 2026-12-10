@@ -30,11 +30,11 @@ export function getAdmin() {
 export function firebaseProblem(error: unknown): string {
   const msg = String((error as any)?.message || error || "");
   const code = String((error as any)?.code ?? "");
-  const clientProject = process.env.VITE_FIREBASE_PROJECT_ID;
+  const clientProject = process.env.VITE_FIREBASE_PROJECT_ID || "free-dm-sender"; // matches src/lib/firebase.ts
   let keyProject = "";
   try { keyProject = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || "{}").project_id || ""; } catch { /* ignore */ }
   if (clientProject && keyProject && clientProject !== keyProject) {
-    return "FIREBASE_SERVICE_ACCOUNT is a key for a different Firebase project than the website uses. Generate the key in the same project.";
+    return `FIREBASE_SERVICE_ACCOUNT is a key for the Firebase project "${keyProject}", but the website uses "${clientProject}". Generate the key inside "${clientProject}".`;
   }
   if (/invalid_grant|invalid jwt|account not found/i.test(msg)) return "Firebase rejected the service-account key (deleted or regenerated?). Generate a new private key and update FIREBASE_SERVICE_ACCOUNT.";
   if (/DECODER|PEM|private key/i.test(msg)) return "The private_key inside FIREBASE_SERVICE_ACCOUNT is damaged. Paste the downloaded JSON file again, unchanged.";
