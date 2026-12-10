@@ -33,7 +33,9 @@ export async function rzApi(path: string, body?: Record<string, unknown>) {
 export async function planIdFor(db: any, currency: Currency, amount: number) {
   const fromEnv = process.env[`RAZORPAY_PLAN_ID_${currency}`];
   if (fromEnv) return fromEnv;
-  const key = `plan_${currency}_${amount}`;
+  // Test and live mode have separate plans, so remember them separately.
+  const mode = razorpayKeys()?.keyId.startsWith("rzp_live_") ? "live" : "test";
+  const key = `plan_${mode}_${currency}_${amount}`;
   const ref = db.doc("meta/razorpay");
   const saved = (await ref.get()).get(key);
   if (saved) return String(saved);
