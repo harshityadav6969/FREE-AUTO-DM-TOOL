@@ -70,7 +70,7 @@ export default function BubblePile({ className = '' }: { className?: string }) {
     let W = el.clientWidth, H = el.clientHeight;
     const base = Math.max(34, Math.min(56, W / 22));
     const bodies: Body[] = specs.current.map((s, k) => {
-      const r = base * s * 0.5;
+      const r = base * s.s * 0.5;
       const x = r + Math.random() * (W - 2 * r);
       const y = reduced ? H - r - Math.random() * H * 0.4 : -r - k * 26 - Math.random() * 120;
       return { x, y, px: x + (Math.random() - 0.5) * 3, py: y, r, a: (Math.random() - 0.5) * 0.8, va: 0 };
@@ -83,17 +83,16 @@ export default function BubblePile({ className = '' }: { className?: string }) {
     el.addEventListener('pointerleave', onLeave);
 
     let started = reduced;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) started = true; running = e.isIntersecting; }, { threshold: 0.15 });
-    let running = false;
-    io.observe(el);
     const ro = new ResizeObserver(() => { W = el.clientWidth; H = el.clientHeight; });
     ro.observe(el);
 
     let raf = 0;
     const step = () => {
       raf = requestAnimationFrame(step);
-      if (!running && started) { /* paused off-screen */ }
-      if (!started || !running) return;
+      const box = el.getBoundingClientRect();
+      const inView = box.top < window.innerHeight && box.bottom > 0;
+      if (inView && box.top < window.innerHeight * 0.85) started = true;
+      if (!started || !inView) return;
       for (const b of bodies) {
         const vx = (b.x - b.px) * 0.985, vy = (b.y - b.py) * 0.985;
         b.px = b.x; b.py = b.y;
@@ -128,7 +127,7 @@ export default function BubblePile({ className = '' }: { className?: string }) {
       });
     };
     step();
-    return () => { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave); };
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave); };
   }, [count]);
 
   const base = typeof window !== 'undefined' ? Math.max(34, Math.min(56, (host.current?.clientWidth ?? 1200) / 22)) : 48;

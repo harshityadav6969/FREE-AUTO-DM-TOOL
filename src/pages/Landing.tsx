@@ -141,7 +141,7 @@ function Hero({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number |
   return (
     <section ref={ref} className="relative flex min-h-[100svh] items-center pt-28">
       <Murmuration className="absolute inset-0 z-0" />
-      <div className="pointer-events-none absolute inset-0 z-[1]" style={{ background: 'linear-gradient(90deg, rgba(10,9,17,.82) 0%, rgba(10,9,17,.45) 45%, transparent 70%), radial-gradient(70% 60% at 60% 40%, transparent 0%, rgba(10,9,17,.5) 65%, #07060A 100%)' }} />
+      <div className="pointer-events-none absolute inset-0 z-[1]" style={{ background: 'linear-gradient(90deg, rgba(7,6,10,.88) 0%, rgba(7,6,10,.55) 45%, rgba(7,6,10,.35) 70%, rgba(7,6,10,.6) 100%), radial-gradient(70% 60% at 60% 40%, transparent 0%, rgba(7,6,10,.5) 65%, #07060A 100%)' }} />
 
       <motion.div style={{ y, opacity: fade }} className="relative z-10 mx-auto grid max-w-6xl items-center gap-14 px-6 lg:grid-cols-[1.25fr_1fr]">
         <div>
@@ -483,7 +483,7 @@ function Footer() {
         <BubblePile className="-mt-6 h-[260px] w-full md:h-[320px]" />
       </div>
 
-      <div className="relative z-10 flex items-center justify-center gap-2 pb-8 pt-2 text-sm text-muted">
+      <div className="relative z-10 flex items-center justify-center gap-2 pb-28 pt-4 text-sm text-muted">
         Made with
         <span className="inline-block animate-[heartbeat_1.4s_ease-in-out_infinite] text-[#FF3B5C]">♥</span>
         for creators, by creators

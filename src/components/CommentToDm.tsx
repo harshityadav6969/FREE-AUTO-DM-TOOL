@@ -34,7 +34,7 @@ export default function CommentToDm({ compact = false }: { compact?: boolean }) 
       const item = POOL[next.current % POOL.length];
       next.current += 1;
       const row = { ...item, id: id.current++ };
-      setRows((r) => [row, ...r].slice(0, compact ? 3 : 4));
+      setRows((r) => [row, ...r].slice(0, 3));
       if (item.kw && item.kw !== 'skip') {
         setTyping(true);
         setTimeout(() => { setDm(row); setTyping(false); setSent((n) => n + 1); }, 900);
@@ -44,24 +44,9 @@ export default function CommentToDm({ compact = false }: { compact?: boolean }) 
   }, [compact]);
 
   return (
-    <div className={`relative mx-auto select-none ${compact ? 'w-[320px] pb-24' : 'w-[440px] max-w-full pb-28 pt-10'}`}>
-      {/* Rule card */}
-      {!compact && (
-        <div className="glass absolute -left-6 top-0 z-20 rotate-[-4deg] rounded-2xl px-4 py-3 shadow-2xl">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Rule · Summer reel</p>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="text-muted">if comment has</span>
-            {['link', 'plan', 'price'].map((k) => <span key={k} className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-ink">{k}</span>)}
-          </div>
-          <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
-            <span className="text-muted">but not</span>
-            <span className="rounded-md bg-coral/15 px-1.5 py-0.5 font-mono text-coral line-through decoration-coral/60">win</span>
-          </div>
-        </div>
-      )}
-
+    <div className={`relative mx-auto select-none ${compact ? 'w-[320px] pb-24' : 'w-[420px] max-w-full pb-28'}`}>
       {/* Feed */}
-      <div className="glass relative overflow-hidden rounded-[1.75rem] p-4 shadow-[0_40px_120px_-40px_rgba(214,41,118,.45)]">
+      <div className="glass-nav relative overflow-hidden rounded-[1.75rem] p-4 shadow-[0_40px_120px_-40px_rgba(214,41,118,.45)]">
         <div className="mb-3 flex items-center justify-between px-1">
           <div className="flex items-center gap-2 text-[11px] font-medium text-ink">
             <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-coral opacity-70" /><span className="relative inline-flex size-2 rounded-full bg-coral" /></span>
@@ -69,8 +54,16 @@ export default function CommentToDm({ compact = false }: { compact?: boolean }) 
           </div>
           <span className="font-mono text-[10px] text-faint">{sent.toLocaleString()} DMs today</span>
         </div>
+        {!compact && (
+          <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.06] bg-black/20 px-3 py-2 text-[11px]">
+            <span className="text-faint">Rule</span>
+            {['link', 'plan', 'price'].map((k) => <span key={k} className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-ink">{k}</span>)}
+            <span className="ml-1 text-faint">skip</span>
+            <span className="rounded-md bg-coral/15 px-1.5 py-0.5 font-mono text-coral line-through decoration-coral/60">win</span>
+          </div>
+        )}
 
-        <div className={`relative ${compact ? 'h-[198px]' : 'h-[268px]'}`}>
+        <div className={`relative h-[204px]`}>
           <AnimatePresence initial={false}>
             {rows.map((r) => <CommentRow key={r.id} row={r} />)}
           </AnimatePresence>
@@ -79,7 +72,7 @@ export default function CommentToDm({ compact = false }: { compact?: boolean }) 
       </div>
 
       {/* DM card */}
-      <div className={`absolute z-20 ${compact ? '-right-2 bottom-0 w-[250px]' : '-right-8 bottom-0 w-[290px]'} rotate-[3deg]`}>
+      <div className={`absolute z-20 ${compact ? '-right-2 bottom-0 w-[250px]' : '-right-3 bottom-0 w-[280px]'} rotate-[3deg]`}>
         <div className="ig-ring !rounded-[1.4rem] shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)]">
           <div className="rounded-[1.3rem] bg-night-2/95 p-3.5 backdrop-blur-xl">
             <div className="mb-2.5 flex items-center justify-between">
