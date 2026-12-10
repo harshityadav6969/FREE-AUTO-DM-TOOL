@@ -117,7 +117,7 @@ function Holiday({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: numbe
         </motion.div>
         <div className="relative">
           <HolidayTree className="relative mx-auto aspect-square w-full max-w-[560px]" />
-          <div className="pointer-events-none absolute right-2 top-6 grid size-28 rotate-12 place-items-center rounded-full text-center glass-nav sm:right-8">
+          <div className="pointer-events-none absolute right-0 top-2 grid size-20 rotate-12 place-items-center rounded-full text-center glass-nav sm:right-8 sm:top-6 sm:size-28">
             <div>
               <p className="font-mono text-[9px] uppercase tracking-[0.25em] text-muted">Unlimited</p>
               <p className="font-display text-3xl italic text-ink">$4</p>
@@ -139,7 +139,7 @@ function Hero({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number |
   const words = ['Every', 'comment,'];
 
   return (
-    <section ref={ref} className="relative flex min-h-[100svh] items-center pt-28">
+    <section ref={ref} className="relative flex min-h-[100svh] items-center pb-44 pt-28 lg:pb-0">
       <Murmuration className="absolute inset-0 z-0" />
       <div className="pointer-events-none absolute inset-0 z-[1]" style={{ background: 'linear-gradient(90deg, rgba(7,6,10,.88) 0%, rgba(7,6,10,.55) 45%, rgba(7,6,10,.35) 70%, rgba(7,6,10,.6) 100%), radial-gradient(70% 60% at 60% 40%, transparent 0%, rgba(7,6,10,.5) 65%, #07060A 100%)' }} />
 
@@ -173,6 +173,7 @@ function Hero({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number |
             </a>
           </div>
           <p className="rise mt-5 text-xs text-faint" style={{ animationDelay: '0.65s' }}>Official Instagram API · No password needed · Cancel anytime</p>
+          <div className="rise mt-12 flex justify-center lg:hidden" style={{ animationDelay: '0.75s' }}><CommentToDm compact /></div>
         </div>
 
         <motion.div
@@ -186,7 +187,7 @@ function Hero({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number |
         </motion.div>
       </motion.div>
 
-      <div className="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 text-[11px] uppercase tracking-[0.3em] text-faint">Scroll</div>
+      <div className="absolute hidden lg:block bottom-8 left-1/2 z-10 -translate-x-1/2 text-[11px] uppercase tracking-[0.3em] text-faint">Scroll</div>
     </section>
   );
 }
@@ -213,7 +214,7 @@ function Vsl() {
   return (
     <section id="demo" className="relative px-6 py-28">
       <SectionTitle eyebrow="The 2-minute version" title="Give us two minutes." accent="We'll give you your evenings back." />
-      <motion.div {...reveal} className="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] glow-edge" style={{ aspectRatio: '16/9', background: '#0E0D15' }}>
+      <motion.div {...reveal} className="relative mx-auto aspect-[4/5] max-w-5xl overflow-hidden rounded-[2rem] glow-edge sm:aspect-video" style={{ background: 'radial-gradient(60% 70% at 25% 20%, rgba(255,138,61,.22), transparent 70%), radial-gradient(60% 70% at 80% 85%, rgba(150,47,191,.28), transparent 70%), radial-gradient(50% 50% at 50% 50%, rgba(214,41,118,.18), transparent 70%), #0E0B10' }}>
         {playing && VSL_URL ? (
           isYoutube ? (
             <iframe src={embed} className="absolute inset-0 size-full" allow="autoplay; fullscreen" title={`${BRAND} demo`} />
@@ -222,10 +223,9 @@ function Vsl() {
           )
         ) : (
           <>
-            <Murmuration className="absolute inset-0 opacity-70" />
             <div className="absolute inset-0 grid place-items-center">
               <div className="flex flex-col items-center gap-6 text-center">
-                <div className="scale-[0.72] sm:scale-90"><CommentToDm compact /></div>
+                <div className="scale-90 sm:scale-100"><CommentToDm compact /></div>
               </div>
             </div>
             {VSL_URL && (
@@ -258,13 +258,13 @@ function Gap() {
         sub="Most comment-to-DM tools are built for agencies with funnels and flowcharts. Creators just want the link to land in the DM."
       />
       <motion.div {...reveal} className="mx-auto max-w-4xl overflow-hidden rounded-[2rem] glass">
-        <div className="grid grid-cols-[1.4fr_1fr_1fr] border-b border-white/10 px-6 py-4 text-xs uppercase tracking-widest text-faint">
+        <div className="grid grid-cols-[1.3fr_1fr_1fr] gap-2 border-b border-white/10 px-4 py-4 text-[10px] sm:px-6 sm:text-xs uppercase tracking-widest text-faint">
           <span />
           <span>Typical tools</span>
           <span className="text-violet-2">{BRAND}</span>
         </div>
         {rows.map(([label, them, us]) => (
-          <div key={label} className="grid grid-cols-[1.4fr_1fr_1fr] items-center border-b border-white/5 px-6 py-4 text-sm last:border-0">
+          <div key={label} className="grid grid-cols-[1.3fr_1fr_1fr] items-center gap-2 border-b border-white/5 px-4 py-3.5 text-xs last:border-0 sm:px-6 sm:py-4 sm:text-sm">
             <span className="text-ink">{label}</span>
             <span className="flex items-center gap-2 text-faint"><X className="size-4 text-coral/70" /> {them}</span>
             <span className="flex items-center gap-2 font-medium text-ink"><Check className="size-4 text-mint" /> {us}</span>
@@ -299,7 +299,7 @@ function Story() {
             </motion.div>
           ))}
         </div>
-        <div className="lg:sticky lg:top-28">
+        <div className="hidden lg:sticky lg:top-28 lg:block">
           <CommentToDm />
         </div>
       </div>

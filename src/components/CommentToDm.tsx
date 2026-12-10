@@ -44,9 +44,9 @@ export default function CommentToDm({ compact = false }: { compact?: boolean }) 
   }, [compact]);
 
   return (
-    <div className={`relative mx-auto select-none ${compact ? 'w-[320px] pb-24' : 'w-[420px] max-w-full pb-28'}`}>
+    <div className={`relative mx-auto select-none ${compact ? 'w-[320px] max-w-[calc(100vw-2.5rem)] pb-24' : 'w-[420px] max-w-full pb-28'}`}>
       {/* Feed */}
-      <div className="glass-nav relative overflow-hidden rounded-[1.75rem] p-4 shadow-[0_40px_120px_-40px_rgba(214,41,118,.45)]">
+      <div className="glass-nav relative overflow-hidden rounded-[1.75rem] p-4 shadow-[0_40px_120px_-40px_rgba(214,41,118,.45)]" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(16,12,18,.86)' }}>
         <div className="mb-3 flex items-center justify-between px-1">
           <div className="flex items-center gap-2 text-[11px] font-medium text-ink">
             <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-coral opacity-70" /><span className="relative inline-flex size-2 rounded-full bg-coral" /></span>
@@ -72,7 +72,7 @@ export default function CommentToDm({ compact = false }: { compact?: boolean }) 
       </div>
 
       {/* DM card */}
-      <div className={`absolute z-20 ${compact ? '-right-2 bottom-0 w-[250px]' : '-right-3 bottom-0 w-[280px]'} rotate-[3deg]`}>
+      <div className={`absolute z-20 ${compact ? 'right-0 bottom-0 w-[250px] max-w-[78%]' : '-right-3 bottom-0 w-[280px]'} rotate-[3deg]`}>
         <div className="ig-ring !rounded-[1.4rem] shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)]">
           <div className="rounded-[1.3rem] bg-night-2/95 p-3.5 backdrop-blur-xl">
             <div className="mb-2.5 flex items-center justify-between">
