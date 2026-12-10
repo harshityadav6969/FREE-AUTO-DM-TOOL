@@ -61,6 +61,9 @@ export default function Privacy() {
               <p>
                 InstaFlow uses industry-standard encryption and security protocols to protect your Meta access tokens and personal information. We do not store your Instagram password.
               </p>
+              <p className="mt-3">
+                Payments are handled by Razorpay (UPI, Indian cards and netbanking) and Stripe (international cards). We never see or store your card number or UPI PIN; we only keep your plan, its status and the payment provider's subscription ID.
+              </p>
             </div>
 
             <div>

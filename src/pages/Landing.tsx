@@ -14,7 +14,7 @@ import HolidayTree from '../components/HolidayTree';
 import IPhoneDm from '../components/IPhoneDm';
 import TapeStripes from '../components/TapeStripes';
 import BubblePile from '../components/BubblePile';
-import { FOUNDER_SEATS, PLANS } from '../lib/plans';
+import { FOUNDER_SEATS, PLANS, PRO_PRICE } from '../lib/plans';
 import { WORKFLOW_TEMPLATES } from '../lib/templates';
 
 const VSL_URL = ((import.meta as any).env?.VITE_VSL_URL as string | undefined) || '/video/murmur-tutorial.mp4';
@@ -545,6 +545,7 @@ function Pricing({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: numbe
               <span className="text-sm text-faint">{c.plan.period}</span>
             </p>
             <p className="mt-2 text-sm text-muted">{c.plan.blurb}</p>
+            {c.id === 'pro' && <p className="mt-1 text-xs text-peach">or {PRO_PRICE.INR.label}/mo in India · pay with UPI</p>}
             <ul className="mt-6 flex-1 space-y-3 text-sm">
               {c.features.map((f) => (
                 <li key={f} className="flex items-center gap-2.5 text-ink"><Check className="size-4 text-mint" /> {f}</li>
@@ -568,7 +569,8 @@ function Faq() {
     ['What does “any-word trigger” mean?', 'Instead of waiting for a keyword, Murmur can DM everyone who comments on a reel. Great for giveaways and launches.'],
     ['What happens after 500 DMs on Free?', 'Automations pause until next month, or you upgrade to Pro for unlimited. You’ll never be charged by surprise.'],
     ['How do founding seats work?', `The first ${FOUNDER_SEATS} people to sign up get Pro free, for life. It's applied automatically when you create your account.`],
-    ['Can I cancel?', 'Anytime, from Settings, in one click. You keep Pro until the end of the billing period.'],
+    ['Can I pay with UPI?', `Yes. In India, Pro is ${PRO_PRICE.INR.label} a month with UPI AutoPay (GPay, PhonePe, Paytm), Indian cards or netbanking. Everywhere else it is ${PRO_PRICE.USD.label} by card.`],
+    ['Can I cancel?', 'Anytime, from the Billing page, in one click. You keep Pro until the end of the billing period.'],
   ];
   const [open, setOpen] = useState<number | null>(0);
   return (

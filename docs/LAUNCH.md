@@ -1,5 +1,29 @@
 # Murmur launch checklist
 
+## 0. Razorpay (UPI in India + international cards)
+Indians pay ₹349/month (UPI AutoPay, Indian cards, netbanking). Others pay $4/month by card:
+through Stripe if Stripe is set up, otherwise through Razorpay (needs international payments on).
+Change prices in `PRO_PRICE` in `src/lib/plans.ts`.
+
+1. Razorpay Dashboard → Account & Settings → API keys → generate **Live** keys
+   (Key ID `rzp_live_…` and Key Secret).
+2. Make sure **Subscriptions** is enabled on the account (Subscriptions in the left menu;
+   ask Razorpay support if it asks for activation). UPI AutoPay comes with it.
+3. For $ payments through Razorpay: Account & Settings → International payments → request activation.
+4. Account & Settings → Webhooks → Add new webhook:
+   - URL: `https://free-auto-dm-tool.vercel.app/api/billing?action=rz-webhook`
+   - Secret: make up a long random string (you will paste the same one into Vercel)
+   - Events: `subscription.activated`, `subscription.charged`, `subscription.pending`,
+     `subscription.halted`, `subscription.cancelled`, `subscription.completed`,
+     `subscription.paused`, `subscription.resumed`
+5. Vercel → Project → Settings → Environment Variables (Production), add:
+   - `RAZORPAY_KEY_ID`
+   - `RAZORPAY_KEY_SECRET`
+   - `RAZORPAY_WEBHOOK_SECRET`
+   - (optional) `RAZORPAY_PLAN_ID_INR` / `RAZORPAY_PLAN_ID_USD` to use plans you made yourself.
+     Without them the server creates "Murmur Pro" monthly plans on first checkout.
+6. Redeploy. Test with **Test mode** keys first (`rzp_test_…`): pay with UPI ID `success@razorpay`.
+
 ## 1. Stripe ($4/month Pro)
 1. Create a Stripe account → Developers → API keys. Copy the **Secret key**.
 2. (Optional) Products → add "Murmur Pro", recurring $4/month, copy its **price ID** (`price_…`).

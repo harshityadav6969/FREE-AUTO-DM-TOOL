@@ -1,13 +1,21 @@
 import Stripe from "stripe";
 import { getAdmin } from "./_lib/firebaseAdmin.js";
-import { FOUNDER_SEATS } from "../src/lib/plans.js";
+import { FOUNDER_SEATS, PRO_PRICE } from "../src/lib/plans.js";
+import {
+  razorpayKeys, planIdFor, createSubscription, cancelSubscription,
+  verifyCheckoutSignature, verifyWebhookSignature, planForStatus, type Currency,
+} from "./_lib/razorpay.js";
 
 // One function for all billing so the project stays under Vercel Hobby's function limit.
 //   GET  /api/billing?action=launch    -> { claimed, seats }
 //   POST /api/billing?action=claim     -> grants a founding seat if any are left (Firebase ID token)
-//   POST /api/billing?action=checkout  -> Stripe Checkout URL for Pro ($4/mo)
-//   POST /api/billing?action=portal    -> Stripe customer portal URL
-//   POST /api/billing?action=webhook   -> Stripe events (signature verified)
+//   POST /api/billing?action=checkout&currency=INR|USD
+//        -> USD with Stripe set up: Stripe Checkout URL; otherwise a Razorpay subscription to open in Razorpay Checkout
+//   POST /api/billing?action=rz-verify  -> confirms a Razorpay Checkout payment (signature verified)
+//   POST /api/billing?action=cancel     -> cancels a Razorpay subscription at the end of the month
+//   POST /api/billing?action=portal     -> Stripe customer portal URL
+//   POST /api/billing?action=webhook    -> Stripe events (signature verified)
+//   POST /api/billing?action=rz-webhook -> Razorpay subscription events (signature verified)
 export const config = { runtime: "nodejs", maxDuration: 20, api: { bodyParser: false } };
 
 function send(res: any, status: number, body: unknown) {
@@ -60,7 +68,7 @@ function stripe() {
  * Billing state lives in billing/{uid}, which clients can never write (Firestore rules deny it).
  * A display copy of the plan is mirrored onto users/{uid}; nothing on the server trusts that copy.
  */
-const MIRROR = ["plan", "planStatus", "founderSeat", "cancelAtPeriodEnd", "planUpdatedAt"];
+const MIRROR = ["plan", "planStatus", "founderSeat", "cancelAtPeriodEnd", "planUpdatedAt", "provider", "currency"];
 function mirrorOf(data: Record<string, unknown>) {
   return Object.fromEntries(Object.entries(data).filter(([k]) => MIRROR.includes(k)));
 }
@@ -95,6 +103,43 @@ export default async function handler(req: any, res?: any) {
 
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" });
 
+  if (action === "rz-webhook") {
+    const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!secret || !db) return send(res, 503, { error: "Razorpay webhook is not configured" });
+    const raw = await rawBody(req);
+    if (!verifyWebhookSignature(raw, header(req, "x-razorpay-signature"), secret)) {
+      console.log("[billing] bad razorpay signature");
+      return send(res, 400, { error: "Invalid signature" });
+    }
+    let event: any;
+    try { event = JSON.parse(raw.toString("utf8")); } catch { return send(res, 400, { error: "Bad payload" }); }
+    const sub = event?.payload?.subscription?.entity;
+    if (sub?.id) {
+      let uid = String(sub.notes?.uid || "");
+      if (!uid) {
+        const snap = await db.collection("billing").where("rzSubscriptionId", "==", sub.id).limit(1).get();
+        if (!snap.empty) uid = snap.docs[0].id;
+      }
+      if (uid) {
+        const bill = await db.doc(`billing/${uid}`).get();
+        // Ignore events from an older subscription the user has since replaced.
+        if (!bill.get("rzSubscriptionId") || bill.get("rzSubscriptionId") === sub.id) {
+          const status = String(sub.status || "");
+          const next = planForStatus(status);
+          const data: Record<string, unknown> = { rzSubscriptionId: sub.id, rzStatus: status, planUpdatedAt: new Date().toISOString() };
+          if (next) {
+            data.plan = bill.get("plan") === "founder" ? "founder" : next;
+            data.planStatus = status === "pending" ? "past_due" : next === "pro" ? "active" : status;
+            data.provider = "razorpay";
+            if (next === "free") data.cancelAtPeriodEnd = false;
+          }
+          await saveBilling(db, uid, data);
+        }
+      }
+    }
+    return send(res, 200, { received: true });
+  }
+
   if (action === "webhook") {
     const s = stripe();
     const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -117,6 +162,8 @@ export default async function handler(req: any, res?: any) {
           stripeSubscriptionId: String(session.subscription || ""),
           plan: current.get("plan") === "founder" ? "founder" : "pro",
           planStatus: "active",
+          provider: "stripe",
+          currency: "USD",
           planUpdatedAt: new Date().toISOString(),
         });
       }
@@ -161,42 +208,99 @@ export default async function handler(req: any, res?: any) {
     return send(res, 200, result);
   }
 
-  const s = stripe();
-  if (!s) return send(res, 503, { error: "Payments are not set up yet (STRIPE_SECRET_KEY missing)" });
-
   if (action === "checkout") {
+    const currency: Currency = String(req.query?.currency || url.searchParams.get("currency") || "") === "INR" ? "INR" : "USD";
     const bill = await billRef.get();
     if (bill.get("plan") === "founder") return send(res, 400, { error: "You already have Pro for life" });
-    let customer = String(bill.get("stripeCustomerId") || "");
-    if (!customer) {
-      const c = await s.customers.create({ email: decoded.email || undefined, metadata: { uid: decoded.uid } });
-      customer = c.id;
-      await billRef.set({ stripeCustomerId: customer }, { merge: true });
-    }
-    const priceId = process.env.STRIPE_PRICE_ID;
-    const session = await s.checkout.sessions.create({
-      mode: "subscription",
-      customer,
-      client_reference_id: decoded.uid,
-      allow_promotion_codes: true,
-      line_items: [
-        priceId
-          ? { price: priceId, quantity: 1 }
-          : {
-              quantity: 1,
-              price_data: {
-                currency: "usd",
-                unit_amount: 400,
-                recurring: { interval: "month" },
-                product_data: { name: "Murmur Pro: unlimited DMs" },
+    if (bill.get("plan") === "pro") return send(res, 400, { error: "You already have Pro" });
+    const s = stripe();
+
+    if (currency === "USD" && s) {
+      let customer = String(bill.get("stripeCustomerId") || "");
+      if (!customer) {
+        const c = await s.customers.create({ email: decoded.email || undefined, metadata: { uid: decoded.uid } });
+        customer = c.id;
+        await billRef.set({ stripeCustomerId: customer }, { merge: true });
+      }
+      const priceId = process.env.STRIPE_PRICE_ID;
+      const session = await s.checkout.sessions.create({
+        mode: "subscription",
+        customer,
+        client_reference_id: decoded.uid,
+        allow_promotion_codes: true,
+        line_items: [
+          priceId
+            ? { price: priceId, quantity: 1 }
+            : {
+                quantity: 1,
+                price_data: {
+                  currency: "usd",
+                  unit_amount: 400,
+                  recurring: { interval: "month" },
+                  product_data: { name: "Murmur Pro: unlimited DMs" },
+                },
               },
-            },
-      ],
-      success_url: `${origin(req)}/billing?success=1`,
-      cancel_url: `${origin(req)}/billing?canceled=1`,
-    });
-    return send(res, 200, { url: session.url });
+        ],
+        success_url: `${origin(req)}/billing?success=1`,
+        cancel_url: `${origin(req)}/billing?canceled=1`,
+      });
+      return send(res, 200, { url: session.url });
+    }
+
+    const keys = razorpayKeys();
+    if (!keys) return send(res, 503, { error: "Payments are not set up yet (Razorpay keys missing)" });
+    const price = PRO_PRICE[currency];
+    try {
+      const planId = await planIdFor(db, currency, price.amount);
+      const sub = await createSubscription(planId, decoded.uid);
+      await billRef.set({ rzSubscriptionId: sub.id, rzStatus: sub.status, currency }, { merge: true });
+      return send(res, 200, { razorpay: { key: keys.keyId, subscriptionId: sub.id, currency, price: price.label } });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "Razorpay error";
+      console.log("[billing] razorpay checkout", msg);
+      const hint = currency === "USD" ? " International cards may not be switched on for this Razorpay account yet; try paying in ₹." : "";
+      return send(res, 502, { error: msg + hint });
+    }
   }
+
+  if (action === "rz-verify") {
+    const keys = razorpayKeys();
+    if (!keys) return send(res, 503, { error: "Razorpay is not set up" });
+    let body: any = {};
+    try { body = JSON.parse((await rawBody(req)).toString("utf8") || "{}"); } catch { /* empty */ }
+    const paymentId = String(body.razorpay_payment_id || "");
+    const subId = String(body.razorpay_subscription_id || "");
+    const bill = await billRef.get();
+    if (!paymentId || !subId || subId !== bill.get("rzSubscriptionId")) return send(res, 400, { error: "Unknown subscription" });
+    if (!verifyCheckoutSignature(paymentId, subId, String(body.razorpay_signature || ""), keys.keySecret)) {
+      return send(res, 400, { error: "Payment could not be verified" });
+    }
+    await saveBilling(db, decoded.uid, {
+      plan: bill.get("plan") === "founder" ? "founder" : "pro",
+      planStatus: "active",
+      provider: "razorpay",
+      currency: bill.get("currency") || "INR",
+      cancelAtPeriodEnd: false,
+      planUpdatedAt: new Date().toISOString(),
+    });
+    return send(res, 200, { plan: "pro" });
+  }
+
+  if (action === "cancel") {
+    const bill = await billRef.get();
+    const subId = String(bill.get("rzSubscriptionId") || "");
+    if (bill.get("provider") !== "razorpay" || !subId) return send(res, 400, { error: "No UPI subscription to cancel" });
+    try {
+      await cancelSubscription(subId);
+    } catch (error) {
+      return send(res, 502, { error: error instanceof Error ? error.message : "Could not cancel" });
+    }
+    await saveBilling(db, decoded.uid, { cancelAtPeriodEnd: true, planUpdatedAt: new Date().toISOString() });
+    return send(res, 200, { ok: true });
+  }
+
+  const s = stripe();
+  if (!s) return send(res, 503, { error: "Payments are not set up yet (STRIPE_SECRET_KEY missing)" });
 
   if (action === "portal") {
     const bill = await billRef.get();
