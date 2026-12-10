@@ -225,7 +225,7 @@ function Vsl() {
         ) : (
           <>
             <div className="absolute inset-0 grid place-items-center">
-              <div className="flex flex-col items-center gap-6 text-center">
+              <div className="flex flex-col items-center gap-6 text-left">
                 <div className="scale-90 sm:scale-100"><CommentToDm compact /></div>
               </div>
             </div>
