@@ -1,7 +1,7 @@
 # Murmur launch checklist
 
 ## 0. Razorpay (UPI in India + international cards)
-Indians pay ₹349/month (UPI AutoPay, Indian cards, netbanking). Others pay $4/month by card:
+Indians pay ₹99/month (UPI AutoPay, Indian cards, netbanking). Others pay $4/month by card:
 through Stripe if Stripe is set up, otherwise through Razorpay (needs international payments on).
 Change prices in `PRO_PRICE` in `src/lib/plans.ts`.
 
