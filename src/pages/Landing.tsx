@@ -2,14 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, useScroll, useTransform, useInView, animate } from 'motion/react';
 import {
-  ArrowRight, Play, Sparkles, Zap, Infinity as InfinityIcon, MessageSquareText, Wand2, ListChecks,
-  Reply, ShieldCheck, Check, X, Plus, Minus, AtSign, Gift, Tag, Rocket,
+  ArrowRight, Play, MessageSquareText, Wand2, Check, X, Plus, Minus, AtSign, Gift, Rocket,
 } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
 import { hasPendingIgToken } from '../lib/pendingIg';
 import Logo, { BRAND } from '../components/Logo';
 import Murmuration from '../components/Murmuration';
 import CommentToDm from '../components/CommentToDm';
+import FeatureBento from '../components/FeatureBento';
 import HolidayTree from '../components/HolidayTree';
 import IPhoneDm from '../components/IPhoneDm';
 import TapeStripes from '../components/TapeStripes';
@@ -17,7 +17,7 @@ import BubblePile from '../components/BubblePile';
 import { FOUNDER_SEATS, PLANS } from '../lib/plans';
 import { WORKFLOW_TEMPLATES } from '../lib/templates';
 
-const VSL_URL = ((import.meta as any).env?.VITE_VSL_URL as string | undefined) || '/video/murmur-demo.mp4';
+const VSL_URL = ((import.meta as any).env?.VITE_VSL_URL as string | undefined) || '/video/murmur-tutorial.mp4';
 
 function useLaunchSeats() {
   const [claimed, setClaimed] = useState<number | null>(null);
@@ -58,7 +58,7 @@ export default function Landing() {
       <Holiday onStart={start} seatsLeft={seatsLeft} />
       <Vsl />
       <Gap />
-      <TapeStripes className="aspect-[1440/380] min-h-[170px] max-h-[460px] sm:my-6" />
+      <TapeStripes className="aspect-[1440/320] min-h-[210px] max-h-[400px]" />
       <Story />
       <Workflows />
       <KeywordOrbit />
@@ -323,7 +323,7 @@ function Vsl() {
 
   return (
     <section id="demo" className="relative px-6 py-16 sm:py-28">
-      <SectionTitle eyebrow="The 2-minute version" title="Give us two minutes." accent="We'll give you your evenings back." />
+      <SectionTitle eyebrow="The under-a-minute version" title="Give us a minute." accent="We'll give you your evenings back." />
       <motion.div {...reveal} className="relative mx-auto max-w-5xl">
         <div ref={box} className="relative aspect-video overflow-hidden rounded-[1.5rem] bg-black glow-edge sm:rounded-[2rem]">
           {isYoutube ? (
@@ -508,27 +508,10 @@ function KeywordOrbit() {
 }
 
 function Bento() {
-  const items = [
-    { icon: Sparkles, title: 'Any-word triggers', body: 'Reply to every single comment, or only keywords. Your call, per reel.', span: 'lg:col-span-2' },
-    { icon: InfinityIcon, title: 'Unlimited DMs', body: 'No message caps on Pro. $4, flat.', span: '' },
-    { icon: ListChecks, title: 'Smart matching', body: 'Multiple keywords, exact word or contains, exclude words, emoji-safe.', span: '' },
-    { icon: Reply, title: 'Public replies that rotate', body: 'Add a few public replies; Murmur rotates them so it never looks like a bot.', span: 'lg:col-span-2' },
-    { icon: Zap, title: 'DM keyword replies', body: 'Someone DMs “PRICE”? They get an instant answer too.', span: '' },
-    { icon: ShieldCheck, title: 'Safe by design', body: 'Official Instagram API, one reply per comment, duplicate protection.', span: '' },
-    { icon: Tag, title: 'Per-reel or global', body: 'Different message on every reel, or one rule for everything.', span: '' },
-  ];
   return (
     <section className="relative px-6 py-16 sm:py-28">
       <SectionTitle eyebrow="Everything included" title="Small price." accent="No missing pieces." />
-      <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-4">
-        {items.map((it, k) => (
-          <motion.div {...reveal} transition={{ ...reveal.transition, delay: (k % 4) * 0.06 }} key={it.title} className={`rounded-3xl p-7 glass ${it.span}`}>
-            <it.icon className="size-6 text-coral" />
-            <h3 className="mt-5 text-lg font-semibold text-ink">{it.title}</h3>
-            <p className="mt-2 text-sm text-muted">{it.body}</p>
-          </motion.div>
-        ))}
-      </div>
+      <FeatureBento />
     </section>
   );
 }

@@ -195,3 +195,7 @@ body::after {
 .orbit-ring { transform-style: preserve-3d; animation: orbit-spin var(--dur) linear infinite; }
 .orbit-chip { transform-style: preserve-3d; animation: orbit-counter var(--dur) linear infinite; }
 @media (prefers-reduced-motion: reduce) { .orbit-ring, .orbit-chip { animation-play-state: paused; } }
+
+/* Feature cards */
+@keyframes fb-dash { to { stroke-dashoffset: -200; } }
+@keyframes fb-ping { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
