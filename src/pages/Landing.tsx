@@ -12,6 +12,7 @@ import Murmuration from '../components/Murmuration';
 import CommentToDm from '../components/CommentToDm';
 import HolidayTree from '../components/HolidayTree';
 import IPhoneDm from '../components/IPhoneDm';
+import TapeStripes from '../components/TapeStripes';
 import BubblePile from '../components/BubblePile';
 import { FOUNDER_SEATS, PLANS } from '../lib/plans';
 import { WORKFLOW_TEMPLATES } from '../lib/templates';
@@ -57,6 +58,7 @@ export default function Landing() {
       <Holiday onStart={start} seatsLeft={seatsLeft} />
       <Vsl />
       <Gap />
+      <TapeStripes className="-my-10 h-[260px] md:h-[400px]" />
       <Story />
       <Workflows />
       <Bento />

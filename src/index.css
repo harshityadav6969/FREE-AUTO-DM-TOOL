@@ -185,3 +185,5 @@ body::after {
 
 @keyframes flame { 0%,100% { transform: scaleY(1) scaleX(1); } 50% { transform: scaleY(1.18) scaleX(.92); } }
 .rocket-flame { animation: flame .18s ease-in-out infinite; }
+
+.tape-text { font-family: "Inter", system-ui, sans-serif; font-weight: 800; font-size: 24px; letter-spacing: 0.02em; white-space: pre; }

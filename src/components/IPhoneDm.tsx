@@ -70,7 +70,7 @@ export default function IPhoneDm({ className = '', interactive = true }: { class
         >
           <div className="relative h-[600px] overflow-hidden rounded-[2.45rem] bg-white" style={{ fontFamily: SYS }}>
             {/* Status bar + dynamic island */}
-            <div className="relative z-20 flex h-11 items-center justify-between px-7 pt-1 text-[13px] font-semibold text-black">
+            <div className="relative z-20 flex h-11 items-center justify-between bg-white px-7 pt-1 text-[13px] font-semibold text-black">
               <span>4:28</span>
               <span className="flex items-center gap-1">
                 <span className="flex items-end gap-[2px]">{[4, 6, 8, 10].map((h) => <span key={h} className="w-[3px] rounded-sm bg-black" style={{ height: h }} />)}</span>
@@ -103,7 +103,7 @@ export default function IPhoneDm({ className = '', interactive = true }: { class
             </AnimatePresence>
 
             {/* Chat header */}
-            <div className="relative z-10 flex items-center gap-2.5 border-b border-black/[0.06] px-3 pb-2.5 pt-1 text-black">
+            <div className="relative z-20 flex items-center gap-2.5 border-b border-black/[0.06] bg-white px-3 pb-2.5 pt-1 text-black">
               <ChevronLeft className="size-6" strokeWidth={2.2} />
               <div className="relative">
                 <Avatar hue={s.hue} size={30} letter={s.name[0]} />
@@ -118,8 +118,8 @@ export default function IPhoneDm({ className = '', interactive = true }: { class
             </div>
 
             {/* Thread */}
-            <motion.div key={i} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} className="flex h-[470px] flex-col justify-end gap-1 px-3 pb-3 text-[14px] text-black">
-                <div className="mb-auto flex flex-col items-center pt-6 text-center">
+            <motion.div key={i} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} className="relative z-0 flex h-[440px] flex-col justify-end gap-1 overflow-hidden px-3 pb-3 text-[14px] text-black [mask-image:linear-gradient(180deg,transparent,#000_28px)]">
+                <div className="mb-auto flex shrink-0 flex-col items-center pt-6 text-center">
                   <Avatar hue={s.hue} size={78} letter={s.name[0]} />
                   <p className="mt-2 text-[16px] font-semibold">{s.name}</p>
                   <p className="text-[12px] text-black/55">{s.handle} · Instagram</p>
