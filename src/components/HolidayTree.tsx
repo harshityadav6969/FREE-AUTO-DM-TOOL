@@ -59,13 +59,13 @@ export default function HolidayTree({ className = '' }: { className?: string }) 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
-    scene.environmentIntensity = 0.45;
+    scene.environmentIntensity = 0.3;
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    const target = new THREE.Vector3(0, 2.25, 0);
+    const target = new THREE.Vector3(0, 2.7, 0);
 
     scene.add(new THREE.HemisphereLight(0xfff1e0, 0x1a0505, 0.35));
-    const sun = new THREE.DirectionalLight(0xfff0dc, 2.2);
+    const sun = new THREE.DirectionalLight(0xfff0dc, 1.7);
     sun.position.set(4, 9, 6);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -83,7 +83,7 @@ export default function HolidayTree({ className = '' }: { className?: string }) 
     trunk.position.y = 0.4; trunk.castShadow = true; tree.add(trunk);
 
     // Layered low-poly tiers, darker at the bottom
-    const greens = ['#123d1c', '#164a22', '#1b5728', '#21642f', '#287236'];
+    const greens = ['#0b2a13', '#0e3518', '#12411d', '#164d22', '#1b5a28'];
     TIERS.forEach((t, k) => {
       const geo = new THREE.ConeGeometry(t.r, t.h, 9, 2, false);
       // Pull the rim down a touch at every other vertex for a soft, branchy skirt
@@ -238,8 +238,8 @@ export default function HolidayTree({ className = '' }: { className?: string }) 
       renderer.setSize(w, h, false);
       renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
       camera.aspect = w / h;
-      const dist = w / h < 0.9 ? 14.5 : 11.6;
-      camera.position.set(0, 3.4, dist);
+      const dist = w / h < 0.9 ? 17 : 14.5;
+      camera.position.set(0, 3.6, dist);
       camera.lookAt(target);
       camera.updateProjectionMatrix();
     };

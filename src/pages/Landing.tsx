@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion, useScroll, useTransform } from 'motion/react';
+import { motion, useScroll, useTransform, useInView, animate } from 'motion/react';
 import {
   ArrowRight, Play, Sparkles, Zap, Infinity as InfinityIcon, MessageSquareText, Wand2, ListChecks,
   Reply, ShieldCheck, Check, X, Plus, Minus, AtSign, Gift, Tag, Rocket,
@@ -11,11 +11,12 @@ import Logo, { BRAND } from '../components/Logo';
 import Murmuration from '../components/Murmuration';
 import CommentToDm from '../components/CommentToDm';
 import HolidayTree from '../components/HolidayTree';
+import IPhoneDm from '../components/IPhoneDm';
 import BubblePile from '../components/BubblePile';
 import { FOUNDER_SEATS, PLANS } from '../lib/plans';
 import { WORKFLOW_TEMPLATES } from '../lib/templates';
 
-const VSL_URL = (import.meta as any).env?.VITE_VSL_URL as string | undefined;
+const VSL_URL = ((import.meta as any).env?.VITE_VSL_URL as string | undefined) || '/video/murmur-demo.mp4';
 
 function useLaunchSeats() {
   const [claimed, setClaimed] = useState<number | null>(null);
@@ -52,6 +53,7 @@ export default function Landing() {
     <div className="relative min-h-screen overflow-x-clip bg-night">
       <Nav onStart={start} signedIn={Boolean(user)} />
       <Hero onStart={start} seatsLeft={seatsLeft} />
+      <LaunchBand />
       <Holiday onStart={start} seatsLeft={seatsLeft} />
       <Vsl />
       <Gap />
@@ -96,6 +98,93 @@ function Nav({ onStart, signedIn }: { onStart: () => void; signedIn: boolean }) 
   );
 }
 
+function CountUp({ to, suffix = '', prefix = '', decimals = 0 }: { to: number; suffix?: string; prefix?: string; decimals?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const seen = useInView(ref, { once: true, margin: '-60px' });
+  useEffect(() => {
+    if (!seen || !ref.current) return;
+    const c = animate(0, to, { duration: 1.6, ease: [0.16, 1, 0.3, 1], onUpdate: (v) => { if (ref.current) ref.current.textContent = prefix + v.toFixed(decimals) + suffix; } });
+    return () => c.stop();
+  }, [seen, to, suffix, prefix, decimals]);
+  return <span ref={ref}>{prefix}0{suffix}</span>;
+}
+
+function RocketArt() {
+  return (
+    <svg viewBox="0 0 120 260" className="h-full w-full overflow-visible">
+      <defs>
+        <linearGradient id="rk-body" x1="0" x2="1"><stop offset="0" stopColor="#CFC7BF" /><stop offset=".35" stopColor="#FFFFFF" /><stop offset=".7" stopColor="#F4EFE8" /><stop offset="1" stopColor="#9D958D" /></linearGradient>
+        <linearGradient id="rk-fin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF8A3D" /><stop offset=".5" stopColor="#D62976" /><stop offset="1" stopColor="#962FBF" /></linearGradient>
+        <radialGradient id="rk-glass" cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="#7ACBFF" /><stop offset="1" stopColor="#0A84FF" /></radialGradient>
+        <linearGradient id="rk-flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFF3C4" /><stop offset=".3" stopColor="#FEDA75" /><stop offset=".65" stopColor="#FF8A3D" /><stop offset="1" stopColor="#D62976" stopOpacity="0" /></linearGradient>
+      </defs>
+      <g className="rocket-flame" style={{ transformOrigin: '60px 186px' }}>
+        <path d="M44 184 Q60 270 76 184 Z" fill="url(#rk-flame)" />
+        <path d="M51 184 Q60 236 69 184 Z" fill="#FFF8E1" opacity=".85" />
+      </g>
+      <path d="M32 150 L8 188 L10 196 L36 180 Z" fill="url(#rk-fin)" />
+      <path d="M88 150 L112 188 L110 196 L84 180 Z" fill="url(#rk-fin)" />
+      <path d="M60 6 C92 36 96 100 90 176 L30 176 C24 100 28 36 60 6 Z" fill="url(#rk-body)" />
+      <path d="M60 6 C74 19 83 36 88 56 L32 56 C37 36 46 19 60 6 Z" fill="url(#rk-fin)" />
+      <rect x="40" y="172" width="40" height="12" rx="4" fill="#3A2E2A" />
+      <circle cx="60" cy="98" r="20" fill="#3A2E2A" />
+      <circle cx="60" cy="98" r="16" fill="url(#rk-glass)" />
+      <circle cx="54" cy="96" r="2.2" fill="#0B2A4A" /><circle cx="66" cy="96" r="2.2" fill="#0B2A4A" />
+      <path d="M54 103 Q60 108 66 103" stroke="#0B2A4A" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      <path d="M48 90 Q52 84 58 84" stroke="#fff" strokeOpacity=".7" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+      <path d="M42 60 C40 90 40 130 42 170" stroke="#fff" strokeOpacity=".6" strokeWidth="3" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function LaunchBand() {
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const y = useTransform(scrollYProgress, [0, 1], [180, -260]);
+  const trail = useTransform(scrollYProgress, [0, 1], [0.2, 1]);
+  const chips = ['LINK 🔗', 'price?', 'guide pls', 'PLAN', 'how much', 'link??', 'need this', 'course', 'BOOK', 'info', 'send it 🙏', 'waitlist'];
+  const stats: { to: number; prefix?: string; suffix?: string; decimals?: number; label: string }[] = [
+    { to: 0.8, suffix: 's', decimals: 1, label: 'from comment to DM' },
+    { to: 24, suffix: '/7', label: 'replies while you sleep' },
+    { to: 4, prefix: '$', label: 'a month for unlimited' },
+  ];
+  return (
+    <section ref={ref} className="relative overflow-hidden px-6 py-28">
+      <div className="pointer-events-none absolute inset-0 opacity-[0.35] [mask-image:linear-gradient(90deg,transparent,#000_15%,#000_85%,transparent)]">
+        {[0, 1].map((row) => (
+          <div key={row} className={`flex w-max gap-3 ${row ? 'mt-[230px] [animation-direction:reverse]' : 'mt-10'} animate-marquee`}>
+            {[...chips, ...chips].map((c, k) => <span key={k} className="whitespace-nowrap rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 font-mono text-xs text-muted">{c}</span>)}
+          </div>
+        ))}
+      </div>
+
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[0.8fr_1.2fr]">
+        <div className="relative mx-auto h-[320px] w-[140px]">
+          <motion.div style={{ y }} className="absolute inset-0">
+            <div className="absolute left-1/2 top-[70%] h-[420px] w-24 -translate-x-1/2 rounded-full bg-gradient-to-b from-[#FF8A3D]/40 via-[#D62976]/15 to-transparent blur-2xl" />
+            <motion.div style={{ opacity: trail }} className="absolute left-1/2 top-[72%] h-[360px] w-[3px] -translate-x-1/2 bg-gradient-to-b from-white/70 to-transparent" />
+            <div className="animate-float relative h-full w-full drop-shadow-[0_30px_40px_rgba(214,41,118,.35)]"><RocketArt /></div>
+          </motion.div>
+        </div>
+        <div>
+          <motion.p {...reveal} className="mb-4 font-mono text-xs uppercase tracking-[0.25em] text-ig-yellow">Lift-off</motion.p>
+          <motion.h2 {...reveal} className="font-display text-[clamp(2.4rem,5vw,4.2rem)] leading-[1] text-ink">
+            Post the reel. <span className="italic text-gradient">Murmur handles the rush.</span>
+          </motion.h2>
+          <div className="mt-10 grid grid-cols-3 gap-3 sm:gap-5">
+            {stats.map((st, k) => (
+              <motion.div {...reveal} transition={{ ...reveal.transition, delay: k * 0.1 }} key={st.label} className="rounded-3xl p-4 glass-nav sm:p-6">
+                <p className="font-display text-4xl text-ink sm:text-6xl"><CountUp to={st.to} prefix={st.prefix} suffix={st.suffix} decimals={st.decimals} /></p>
+                <p className="mt-2 text-xs text-muted sm:text-sm">{st.label}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Holiday({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number | null }) {
   return (
     <section className="relative overflow-hidden px-6 py-24">
@@ -117,7 +206,9 @@ function Holiday({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: numbe
           </div>
         </motion.div>
         <div className="relative">
-          <HolidayTree className="relative mx-auto aspect-square w-full max-w-[560px] [mask-image:radial-gradient(78%_78%_at_50%_45%,#000_72%,transparent_100%)]" />
+          <div className="relative mx-auto aspect-square w-full max-w-[560px]">
+            <HolidayTree className="absolute -inset-[14%] [mask-image:radial-gradient(closest-side,#000_62%,transparent_100%)]" />
+          </div>
           <div className="pointer-events-none absolute right-0 top-2 grid size-24 rotate-12 place-items-center rounded-full text-center shadow-[0_20px_50px_-15px_rgba(0,0,0,.7)] sm:right-6 sm:top-6 sm:size-32" style={{ background: '#F6EEE3', outline: '2px dashed rgba(160,22,32,.35)', outlineOffset: '-7px' }}>
             <div>
               <p className="font-mono text-[9px] uppercase tracking-[0.25em] text-[#9B1C24]">Unlimited</p>
@@ -125,7 +216,7 @@ function Holiday({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: numbe
               <p className="font-mono text-[9px] uppercase tracking-[0.25em] text-[#9B1C24]">a month</p>
             </div>
           </div>
-          <p className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-[0.3em] text-faint">Drag to spin</p>
+          <p className="pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-[0.3em] text-faint">Drag to spin</p>
         </div>
       </div>
     </section>
@@ -174,17 +265,16 @@ function Hero({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number |
             </a>
           </div>
           <p className="rise mt-5 text-xs text-faint" style={{ animationDelay: '0.65s' }}>Official Instagram API · No password needed · Cancel anytime</p>
-          <div className="rise mt-12 flex justify-center lg:hidden" style={{ animationDelay: '0.75s' }}><CommentToDm compact /></div>
+          <div className="rise -mb-24 mt-10 flex h-[560px] justify-center lg:hidden" style={{ animationDelay: '0.75s' }}><div className="origin-top scale-[0.85]"><IPhoneDm interactive={false} /></div></div>
         </div>
 
         <motion.div
-          initial={{ opacity: 0, y: 40, rotateY: -18, rotateX: 8 }}
-          animate={{ opacity: 1, y: 0, rotateY: -10, rotateX: 4 }}
-          transition={{ delay: 0.5, duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-          style={{ transformPerspective: 1200 }}
-          className="hidden animate-float lg:block"
+          initial={{ opacity: 0, y: 60 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4, duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+          className="hidden lg:block"
         >
-          <CommentToDm />
+          <IPhoneDm />
         </motion.div>
       </motion.div>
 
@@ -206,36 +296,60 @@ function SectionTitle({ eyebrow, title, accent, sub }: { eyebrow: string; title:
 }
 
 function Vsl() {
+  const isYoutube = /youtu/.test(VSL_URL);
+  const embed = VSL_URL.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/') + '?autoplay=1&rel=0';
   const [playing, setPlaying] = useState(false);
-  const isYoutube = VSL_URL && /youtu/.test(VSL_URL);
-  const embed = isYoutube
-    ? VSL_URL!.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/') + '?autoplay=1&rel=0'
-    : VSL_URL;
+  const video = useRef<HTMLVideoElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+
+  // Muted preview loops only while the section is on screen.
+  useEffect(() => {
+    if (isYoutube || playing) return;
+    const v = video.current, el = box.current;
+    if (!v || !el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [isYoutube, playing]);
+
+  const play = () => {
+    setPlaying(true);
+    const v = video.current;
+    if (v) { v.currentTime = 0; v.muted = false; v.loop = false; v.controls = true; v.play().catch(() => {}); }
+  };
 
   return (
     <section id="demo" className="relative px-6 py-28">
       <SectionTitle eyebrow="The 2-minute version" title="Give us two minutes." accent="We'll give you your evenings back." />
-      <motion.div {...reveal} className="relative mx-auto aspect-[4/5] max-w-5xl overflow-hidden rounded-[2rem] glow-edge sm:aspect-video" style={{ background: 'radial-gradient(60% 70% at 25% 20%, rgba(255,138,61,.22), transparent 70%), radial-gradient(60% 70% at 80% 85%, rgba(150,47,191,.28), transparent 70%), radial-gradient(50% 50% at 50% 50%, rgba(214,41,118,.18), transparent 70%), #0E0B10' }}>
-        {playing && VSL_URL ? (
-          isYoutube ? (
-            <iframe src={embed} className="absolute inset-0 size-full" allow="autoplay; fullscreen" title={`${BRAND} demo`} />
+      <motion.div {...reveal} className="relative mx-auto max-w-5xl">
+        <div ref={box} className="relative aspect-video overflow-hidden rounded-[1.5rem] bg-black glow-edge sm:rounded-[2rem]">
+          {isYoutube ? (
+            playing
+              ? <iframe src={embed} className="absolute inset-0 size-full" allow="autoplay; fullscreen" title={`${BRAND} demo`} />
+              : <div className="absolute inset-0 grid place-items-center text-left"><div className="scale-75 sm:scale-100"><CommentToDm compact /></div></div>
           ) : (
-            <video src={VSL_URL} className="absolute inset-0 size-full object-cover" controls autoPlay playsInline />
-          )
-        ) : (
-          <>
-            <div className="absolute inset-0 grid place-items-center">
-              <div className="flex flex-col items-center gap-6 text-left">
-                <div className="scale-90 sm:scale-100"><CommentToDm compact /></div>
-              </div>
-            </div>
-            {VSL_URL && (
-              <button onClick={() => setPlaying(true)} className="absolute inset-0 grid place-items-center bg-black/30 transition hover:bg-black/20" aria-label="Play video">
-                <span className="grid size-24 place-items-center rounded-full btn-primary !p-0"><Play className="size-9 fill-current" /></span>
-              </button>
-            )}
-          </>
-        )}
+            <video
+              ref={video}
+              src={VSL_URL}
+              className={`absolute inset-0 size-full ${playing ? 'object-contain' : 'object-cover'}`}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+            />
+          )}
+          {!playing && (
+            <button onClick={play} className="group absolute inset-0 grid place-items-center bg-gradient-to-t from-black/60 via-black/10 to-black/20" aria-label="Play video with sound">
+              <span className="relative grid size-20 place-items-center rounded-full btn-primary !p-0 transition group-hover:scale-105 sm:size-24">
+                <span className="absolute inset-0 animate-ping rounded-full bg-white/20" />
+                <Play className="relative size-8 fill-current sm:size-9" />
+              </span>
+              <span className="absolute bottom-4 left-5 flex items-center gap-2 rounded-full px-3 py-1.5 text-xs text-ink glass-nav sm:bottom-6 sm:left-7">
+                <span className="size-1.5 rounded-full bg-coral" /> Tap to watch with sound
+              </span>
+            </button>
+          )}
+        </div>
       </motion.div>
     </section>
   );
