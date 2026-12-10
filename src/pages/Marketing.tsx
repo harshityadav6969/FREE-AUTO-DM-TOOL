@@ -65,7 +65,7 @@ export function CaseStudy() {
 
       <section className="px-6 py-16">
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-2">
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <h2 className="font-display text-4xl">The problem</h2>
             <p className="text-muted">
               “Comment for the link” is the highest-converting call to action on Instagram, because comments push the reel
@@ -82,7 +82,7 @@ export function CaseStudy() {
               ))}
             </ol>
           </div>
-          <div className="lg:sticky lg:top-28 lg:self-start"><CommentToDm /></div>
+          <div className="min-w-0 lg:sticky lg:top-28 lg:self-start"><div className="hidden lg:block"><CommentToDm /></div><div className="flex justify-center lg:hidden"><CommentToDm compact /></div></div>
         </div>
       </section>
 
@@ -103,7 +103,7 @@ export function CaseStudy() {
       </section>
 
       <section className="px-6 py-16">
-        <div className="mx-auto max-w-5xl rounded-[2rem] p-8 glass glow-edge md:p-12">
+        <div className="mx-auto max-w-5xl rounded-[2rem] p-5 glass glow-edge sm:p-8 md:p-12">
           <h2 className="font-display text-4xl">Run your own numbers</h2>
           <div className="mt-8 grid gap-8 md:grid-cols-2">
             <label className="block">
@@ -123,7 +123,7 @@ export function CaseStudy() {
             ].map((s) => (
               <div key={s.l} className="rounded-3xl bg-white/[0.04] p-6">
                 <s.icon className="size-5 text-coral" />
-                <p className="mt-3 font-display text-5xl">{s.v}</p>
+                <p className="mt-3 font-display text-4xl sm:text-5xl">{s.v}</p>
                 <p className="text-sm text-muted">{s.l}</p>
               </div>
             ))}

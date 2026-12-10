@@ -471,9 +471,13 @@ function KeywordOrbit() {
         const a = (360 / items.length) * k;
         const hot = k % 3 === 0;
         return (
-          <div key={w} className="absolute left-0 top-0" style={{ transform: `rotateZ(${a}deg) translateX(${r}px)` }}>
-            <div className="orbit-chip" style={{ ['--a' as any]: `${a}deg`, ['--dur' as any]: `${dur}s`, animationDirection: rev ? 'reverse' : 'normal' }}>
+          <div key={w} className="absolute left-0 top-0" style={{ transform: `rotateZ(${a}deg) translateX(${r}px)`, transformStyle: 'preserve-3d' }}>
+            <div style={{ transform: `rotateZ(${-a}deg)`, transformStyle: 'preserve-3d' }}>
+            <div className="orbit-chip" style={{ ['--dur' as any]: `${dur}s`, animationDirection: rev ? 'reverse' : 'normal' }}>
+            <div style={{ transform: 'rotateX(-64deg)', transformStyle: 'preserve-3d' }}>
               <span className={`block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-4 py-2 font-mono text-sm shadow-[0_10px_30px_-10px_rgba(0,0,0,.8)] ${hot ? 'ig-gradient font-semibold text-white' : 'glass-nav text-ink'}`}>{w}</span>
+            </div>
+            </div>
             </div>
           </div>
         );
@@ -483,7 +487,7 @@ function KeywordOrbit() {
   return (
     <section className="relative overflow-hidden px-6 py-20">
       <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(40% 50% at 50% 50%, rgba(214,41,118,.16), transparent 70%)' }} />
-      <div className="relative mx-auto h-[420px] max-w-5xl sm:h-[520px]">
+      <div className="relative mx-auto h-[300px] max-w-5xl sm:h-[520px]">
         <div className="absolute inset-0 origin-center scale-[0.58] sm:scale-100" style={{ perspective: 1100 }}>
           <div className="absolute inset-0" style={{ transformStyle: 'preserve-3d', transform: 'rotateX(64deg)' }}>
             <Ring items={inner} r={170} dur={26} />
