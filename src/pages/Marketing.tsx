@@ -12,7 +12,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => { window.scrollTo(0, 0); }, []);
   return (
     <div className="min-h-screen bg-night">
-      <header className="fixed inset-x-0 top-0 z-50">
+      <header className="fixed inset-x-0 top-0 z-50 px-3">
+        <div className="top-veil pointer-events-none absolute inset-x-0 top-0 -z-10 h-28" />
         <div className="mx-auto mt-4 flex max-w-5xl items-center justify-between rounded-full py-2 pl-3 pr-2 glass-nav">
           <Logo />
           <div className="flex items-center gap-6 text-sm text-muted">

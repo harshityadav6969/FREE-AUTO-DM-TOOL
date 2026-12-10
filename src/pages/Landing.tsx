@@ -78,6 +78,7 @@ function Nav({ onStart, signedIn }: { onStart: () => void; signedIn: boolean }) 
   const links: [string, string][] = [['#demo', 'Demo'], ['#workflows', 'Workflows'], ['#pricing', 'Pricing'], ['/case-study', 'Case study'], ['/tutorial', 'Tutorial']];
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3">
+      <div className={`top-veil pointer-events-none absolute inset-x-0 top-0 -z-10 h-28 transition-opacity duration-500 ${scrolled ? 'opacity-100' : 'opacity-0'}`} />
       <div className={`glass-nav mx-auto flex max-w-5xl items-center justify-between rounded-full py-2 pl-3 pr-2 transition-all duration-500 ${scrolled ? 'mt-3' : 'mt-5'}`}>
         <Logo />
         <nav className="hidden items-center gap-1 text-sm text-ink/70 md:flex">
