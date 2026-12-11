@@ -22,7 +22,7 @@ export default function Privacy() {
           <h1 className="text-4xl font-light text-white tracking-tight italic mb-8">Privacy Policy</h1>
           
           <div className="space-y-8 text-white/60 leading-relaxed font-medium">
-            <p className="italic">Last Updated: April 23, 2026</p>
+            <p className="italic">Last Updated: December 11, 2026</p>
 
             <div>
               <h2 className="text-xl font-medium text-white mb-4 italic">1. Introduction</h2>

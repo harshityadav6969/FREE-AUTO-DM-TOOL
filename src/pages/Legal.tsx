@@ -47,7 +47,7 @@ export function Section({ heading, children }: { heading: string; children: Reac
 
 export function Terms() {
   return (
-    <LegalLayout title="Terms of Service" updated="December 10, 2026">
+    <LegalLayout title="Terms of Service" updated="December 11, 2026">
       <Section heading="1. The service">
         <p>
           Murmur is a product operated by {OPERATOR} ("we", "us"). It lets owners of Instagram Business and Creator accounts send automatic direct messages when
@@ -86,7 +86,7 @@ export function Terms() {
 
 export function DataDeletion() {
   return (
-    <LegalLayout title="Data Deletion Instructions" updated="December 10, 2026">
+    <LegalLayout title="Data Deletion Instructions" updated="December 11, 2026">
       <Section heading="What we store">
         <p>
           When you connect Instagram, Murmur stores your Instagram account ID, username, profile picture, access
