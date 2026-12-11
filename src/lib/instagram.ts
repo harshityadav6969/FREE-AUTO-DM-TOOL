@@ -24,7 +24,6 @@ export function igRedirectUri() {
 
 export function buildIgAuthUrl(state = "") {
   const params = new URLSearchParams({
-    force_reauth: "true",
     client_id: IG_APP_ID,
     redirect_uri: igRedirectUri(),
     response_type: "code",
