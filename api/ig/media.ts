@@ -10,6 +10,7 @@ async function parseInput(req: any) {
     let tokenExpiresAt = url.searchParams.get("tokenExpiresAt") || "";
     let after = url.searchParams.get("after") || "";
     let limit = url.searchParams.get("limit") || "";
+    let commentsFor = url.searchParams.get("commentsFor") || "";
     if (String(req.method || "GET").toUpperCase() === "POST") {
       const body = await req.json().catch(() => ({}));
       token = String(body.accessToken || token);
@@ -17,8 +18,9 @@ async function parseInput(req: any) {
       tokenExpiresAt = String(body.tokenExpiresAt || tokenExpiresAt);
       after = String(body.after || after);
       limit = String(body.limit || limit);
+      commentsFor = String(body.commentsFor || commentsFor);
     }
-    return { token, igUserId, tokenExpiresAt, after, limit, web: true as const };
+    return { token, igUserId, tokenExpiresAt, after, limit, commentsFor, web: true as const };
   }
 
   if (String(req.method || "").toUpperCase() === "POST" && (req.body == null || req.body === "")) {
@@ -56,6 +58,7 @@ async function parseInput(req: any) {
     tokenExpiresAt: String(body.tokenExpiresAt || query.tokenExpiresAt || ""),
     after,
     limit,
+    commentsFor: String(body.commentsFor || query.commentsFor || ""),
     web: false as const,
   };
 }
@@ -135,6 +138,30 @@ async function fetchMedia(token: string, igUserId: string, after: string, limit:
   return { ok: false as const, lastError };
 }
 
+/** Latest comments on one post or reel (uses instagram_business_manage_comments). */
+async function fetchComments(token: string, mediaId: string) {
+  const id = mediaId.replace(/[^0-9A-Za-z_]/g, "");
+  if (!id) return { error: "Missing media id", comments: [] };
+  const res = await fetch(
+    `https://graph.instagram.com/v25.0/${id}/comments?fields=id,text,username,timestamp,like_count&limit=20&access_token=${encodeURIComponent(token)}`,
+    { signal: AbortSignal.timeout(8000) }
+  );
+  const data = (await res.json().catch(() => ({}))) as { data?: Record<string, any>[]; error?: { message?: string } };
+  if (!res.ok || !Array.isArray(data.data)) {
+    console.log("[ig/media] comments error", JSON.stringify(data));
+    return { error: data.error?.message || "Could not load comments", comments: [] };
+  }
+  return {
+    comments: data.data.map((c) => ({
+      id: String(c.id || ""),
+      text: String(c.text || ""),
+      username: String(c.username || ""),
+      timestamp: String(c.timestamp || ""),
+      likes: Number(c.like_count) || 0,
+    })),
+  };
+}
+
 export default async function handler(req: any, res: any) {
   try {
     if (req?.method === "OPTIONS") {
@@ -145,7 +172,12 @@ export default async function handler(req: any, res: any) {
       return new Response(null, { status: 204 });
     }
 
-    const { token, igUserId, tokenExpiresAt, after, limit, web } = await parseInput(req);
+    const { token, igUserId, tokenExpiresAt, after, limit, commentsFor, web } = await parseInput(req);
+    if (commentsFor) {
+      const payload = token ? await fetchComments(token, commentsFor) : { error: "Missing access token", comments: [] };
+      if (web || !(res && typeof res.status === "function")) return Response.json(payload, { status: 200 });
+      return res.status(200).json(payload);
+    }
     let workingToken = token;
     let refreshedToken = "";
     let refreshedExpiresIn = 0;

@@ -13,6 +13,7 @@ import {
   MessageCircle,
   ChevronRight,
   Film,
+  X,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
@@ -76,6 +77,7 @@ export default function MediaManager() {
   const { accounts: ctxAccounts, primary, loading: ctxLoading } = useIgAccounts();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState<string>('');
+  const [commentsItem, setCommentsItem] = useState<IGMEDIA | null>(null);
   const [media, setMedia] = useState<IGMEDIA[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -352,7 +354,14 @@ export default function MediaManager() {
                 <div className="absolute inset-x-0 bottom-0 p-3">
                   <div className="mb-2 flex items-center gap-3 text-[11px] text-white/80">
                     <span className="flex items-center gap-1"><Heart className="size-3" /> {item.like_count ?? 0}</span>
-                    <span className="flex items-center gap-1"><MessageCircle className="size-3" /> {item.comments_count ?? 0}</span>
+                    <button
+                      type="button"
+                      title="See latest comments"
+                      onClick={(e) => { e.stopPropagation(); setCommentsItem(item); }}
+                      className="flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 backdrop-blur hover:bg-white/30"
+                    >
+                      <MessageCircle className="size-3" /> {item.comments_count ?? 0}
+                    </button>
                   </div>
                   {item.caption && <p className="line-clamp-2 text-[11px] leading-snug text-white/70 transition group-hover:opacity-0">{item.caption}</p>}
                   <div className="pointer-events-none absolute inset-x-3 bottom-3 translate-y-2 space-y-2 opacity-0 transition group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
@@ -372,6 +381,17 @@ export default function MediaManager() {
         </AnimatePresence>
       </div>
 
+      <AnimatePresence>
+        {commentsItem && (
+          <CommentsSheet
+            item={commentsItem}
+            token={selectedAccount?.pageAccessToken || ''}
+            onClose={() => setCommentsItem(null)}
+            onAutomate={() => { const it = commentsItem; setCommentsItem(null); go(it); }}
+          />
+        )}
+      </AnimatePresence>
+
       {hasMore && !loading && (
         <div className="flex justify-center pt-2">
           <button onClick={() => fetchMedia(nextCursor, true)} disabled={loadingMore} className="btn-ghost">
@@ -389,5 +409,66 @@ export default function MediaManager() {
         </div>
       )}
     </div>
+  );
+}
+
+
+type IgComment = { id: string; text: string; username: string; timestamp: string; likes: number };
+
+function CommentsSheet({ item, token, onClose, onAutomate }: { item: IGMEDIA; token: string; onClose: () => void; onAutomate: () => void }) {
+  const [comments, setComments] = useState<IgComment[] | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    axios
+      .post('/api/ig/media', { accessToken: token, commentsFor: item.id }, { timeout: 15000 })
+      .then((res) => {
+        if (!alive) return;
+        if (res.data?.error) setError(String(res.data.error));
+        setComments(Array.isArray(res.data?.comments) ? res.data.comments : []);
+      })
+      .catch(() => alive && (setError('Could not load comments'), setComments([])));
+    return () => { alive = false; };
+  }, [item.id, token]);
+
+  return (
+    <motion.div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div
+        initial={{ y: 40, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 40, opacity: 0 }}
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-night sm:rounded-3xl"
+      >
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+          <div>
+            <p className="text-sm font-semibold text-ink">Latest comments</p>
+            <p className="line-clamp-1 text-xs text-muted">{item.caption || 'This post'}</p>
+          </div>
+          <button onClick={onClose} className="rounded-full p-2 hover:bg-white/10" aria-label="Close"><X className="size-4" /></button>
+        </div>
+        <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+          {comments === null && <div className="flex justify-center py-10"><Loader2 className="size-5 animate-spin text-muted" /></div>}
+          {comments && comments.length === 0 && (
+            <p className="py-10 text-center text-sm text-muted">{error || 'No comments yet.'}</p>
+          )}
+          {comments?.map((c) => (
+            <div key={c.id} className="flex gap-3">
+              <div className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet to-coral text-xs font-bold text-white">
+                {(c.username || '?').slice(0, 1).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm text-ink"><b>{c.username || 'someone'}</b> <span className="break-words">{c.text}</span></p>
+                <p className="mt-0.5 text-[11px] text-faint">{c.timestamp ? new Date(c.timestamp).toLocaleString() : ''}{c.likes ? ` · ${c.likes} likes` : ''}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="border-t border-white/10 p-4">
+          <button onClick={onAutomate} className="btn-primary w-full"><Zap className="size-4" /> Automate this reel</button>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }
