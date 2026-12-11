@@ -136,6 +136,7 @@ export default function ConnectInstagramPage() {
                 ? <>Last from Instagram: {new Date(primary.lastEventAt).toLocaleString()} · “{primary.lastEventText || '…'}” · {primary.lastEventNote}</>
                 : <>No comments received from Instagram yet. Comment on one of your reels from another account to test.</>}
             </p>
+            <ConnectionCheck />
           </div>
           <button
             type="button"
@@ -372,6 +373,78 @@ export default function ConnectInstagramPage() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+
+type Diag = {
+  webhook: { lastPostAt: string; lastKinds: string[]; lastIds: string[]; lastUnknownIgId: string; lastUnknownAt: string; lastBadSignatureAt: string };
+  accounts: Array<{
+    username: string; instagramId: string; apiUserId: string; apiUsername: string; apiError: string;
+    lookupPointsHere: boolean; subscribed: unknown; subscribeError: string;
+    activeRules: Array<{ keyword: string; mode: string; mediaId: string }>; lastEventAt: string; lastEventNote: string;
+  }>;
+};
+
+function when(iso: string) {
+  return iso ? new Date(iso).toLocaleString() : 'never';
+}
+
+function ConnectionCheck() {
+  const { user } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [diag, setDiag] = useState<Diag | null>(null);
+  const [error, setError] = useState('');
+
+  const run = async () => {
+    setBusy(true); setError('');
+    try {
+      const idToken = await user?.getIdToken();
+      const res = await axios.get('/api/webhook?action=diag', { headers: { Authorization: `Bearer ${idToken || ''}` }, timeout: 25000 });
+      setDiag(res.data as Diag);
+    } catch {
+      setError('Could not run the check. Try again in a moment.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const lines: Array<{ ok: boolean; text: string }> = [];
+  if (diag) {
+    const w = diag.webhook;
+    lines.push(w.lastPostAt
+      ? { ok: true, text: `Meta last sent Murmur an event at ${when(w.lastPostAt)} (${(w.lastKinds || []).join(', ') || 'no details'}).` }
+      : { ok: false, text: 'Meta has never sent Murmur an event. In the Meta dashboard, check the webhook callback URL and that the "comments" and "messages" fields are subscribed.' });
+    if (w.lastBadSignatureAt) lines.push({ ok: false, text: `An event was rejected for a bad signature at ${when(w.lastBadSignatureAt)}.` });
+    for (const a of diag.accounts) {
+      const name = `@${a.apiUsername || a.username || a.instagramId}`;
+      if (a.apiError) lines.push({ ok: false, text: `${name}: Instagram refuses this login (${a.apiError}). Disconnect and connect again.` });
+      if (a.apiUserId && a.apiUserId !== a.instagramId) lines.push({ ok: false, text: `${name}: saved under the wrong account id. Disconnect and connect again.` });
+      lines.push(a.lookupPointsHere ? { ok: true, text: `${name}: comments are routed to this Murmur account.` } : { ok: false, text: `${name}: comments are not routed here. Disconnect and connect again.` });
+      const sub = JSON.stringify(a.subscribed || '');
+      lines.push(sub.includes('comments') ? { ok: true, text: `${name}: subscribed to comments and messages.` } : { ok: false, text: `${name}: not subscribed to comments${a.subscribeError ? ` (${a.subscribeError})` : ''}.` });
+      lines.push(a.activeRules.length
+        ? { ok: true, text: `${name}: ${a.activeRules.length} active automation(s), keywords: ${a.activeRules.map((r) => (r.mode === 'any' ? 'any comment' : r.keyword || '?')).join(', ')}.` }
+        : { ok: false, text: `${name}: no active automations.` });
+      if (w.lastIds?.length && !w.lastIds.includes(a.instagramId) && w.lastUnknownIgId) lines.push({ ok: false, text: `Meta's last event was for account id ${w.lastUnknownIgId}, which isn't connected to Murmur.` });
+      lines.push({ ok: Boolean(a.lastEventAt), text: `${name}: last comment or DM Murmur processed: ${when(a.lastEventAt)}${a.lastEventNote ? ` (${a.lastEventNote})` : ''}.` });
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-2xl border border-black/10 bg-white p-4 text-left">
+      <button onClick={run} disabled={busy} className="flex items-center gap-2 rounded-xl bg-black px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+        {busy ? <Loader2 className="size-3.5 animate-spin" /> : null} Check connection
+      </button>
+      {error && <p className="mt-3 text-xs text-red-600">{error}</p>}
+      {lines.length > 0 && (
+        <ul className="mt-3 space-y-1.5">
+          {lines.map((l, i) => (
+            <li key={i} className={l.ok ? 'text-xs text-emerald-700' : 'text-xs text-red-600'}>{l.ok ? '✓' : '✗'} {l.text}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -126,8 +126,77 @@ async function findAccount(db: any, igUserId: string) {
   return null;
 }
 
+/** Connection check for a signed-in user: what Meta has delivered and what their Instagram account is subscribed to. Never returns tokens. */
+async function diagnose(req: any, res: any) {
+  const admin = getAdmin();
+  const auth = String(req.headers?.authorization || "");
+  const idToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!admin || !idToken) return json(res, 401, { error: "Sign in first" });
+  let uid = "";
+  try { uid = (await admin.auth().verifyIdToken(idToken)).uid; } catch { return json(res, 401, { error: "Sign in first" }); }
+  const db = admin.firestore();
+  const hook = (await db.doc("meta/webhook").get()).data() || {};
+  const accountsSnap = await db.collection(`users/${uid}/accounts`).get();
+  const accounts = [];
+  for (const d of accountsSnap.docs) {
+    const a = d.data() || {};
+    const igId = String(a.instagramId || d.id);
+    const lookup = (await db.doc(`igLookup/${igId}`).get()).data() || {};
+    const token = String(a.pageAccessToken || "");
+    let subscribed: unknown = null;
+    let subscribeError = "";
+    let me: any = null;
+    if (token) {
+      const g = async (path: string, method = "GET") => {
+        const r = await fetch(`https://graph.instagram.com/v25.0/${path}${path.includes("?") ? "&" : "?"}access_token=${encodeURIComponent(token)}`, { method, signal: AbortSignal.timeout(7000) });
+        return { ok: r.ok, data: (await r.json().catch(() => ({}))) as any };
+      };
+      me = await g("me?fields=user_id,username").catch(() => null);
+      let sub = await g("me/subscribed_apps").catch(() => null);
+      const fields = JSON.stringify(sub?.data || {});
+      // Repair: subscribe the account if comments or messages are missing.
+      if (!sub?.ok || !fields.includes("comments") || !fields.includes("messages")) {
+        const fix = await g("me/subscribed_apps?subscribed_fields=comments,messages,live_comments", "POST").catch(() => null);
+        if (fix && !fix.ok) subscribeError = String(fix.data?.error?.message || "subscribe failed");
+        sub = await g("me/subscribed_apps").catch(() => null);
+      }
+      subscribed = sub?.ok ? sub.data?.data : sub?.data?.error?.message || "unknown";
+    }
+    const rules = await db.collection(`users/${uid}/accounts/${d.id}/rules`).get();
+    accounts.push({
+      docId: d.id,
+      username: String(a.username || ""),
+      instagramId: igId,
+      apiUserId: String(me?.data?.user_id || ""),
+      apiUsername: String(me?.data?.username || ""),
+      apiError: me && !me.ok ? String(me.data?.error?.message || "") : "",
+      lookupPointsHere: lookup.uid === uid && String(lookup.accountId || "") === d.id,
+      subscribed,
+      subscribeError,
+      activeRules: rules.docs.filter((r: any) => r.get("isActive") !== false).map((r: any) => ({ keyword: String(r.get("triggerKeyword") || ""), mode: String(r.get("matchMode") || "contains"), mediaId: String(r.get("mediaId") || "") })),
+      lastEventAt: String(a.lastEventAt || ""),
+      lastEventNote: String(a.lastEventNote || ""),
+    });
+  }
+  return json(res, 200, {
+    webhook: {
+      lastPostAt: String(hook.lastPostAt || ""),
+      lastKinds: hook.lastKinds || [],
+      lastIds: hook.lastIds || [],
+      lastUnknownIgId: String(hook.lastUnknownIgId || ""),
+      lastUnknownAt: String(hook.lastUnknownAt || ""),
+      lastBadSignatureAt: String(hook.lastBadSignatureAt || ""),
+    },
+    accounts,
+  });
+}
+
 export default async function handler(req: any, res: any) {
   const verifyToken = process.env.WEBHOOK_VERIFY_TOKEN || "BOOSTUPP";
+
+  if (req.method === "GET" && String(req.query?.action || new URL(req.url, "https://x").searchParams.get("action") || "") === "diag") {
+    return diagnose(req, res);
+  }
 
   if (req.method === "GET") {
     const params = new URL(req.url, "https://x").searchParams;
@@ -159,6 +228,15 @@ export default async function handler(req: any, res: any) {
     }
     const db = admin.firestore();
     const entries = Array.isArray(body?.entry) ? body.entry : [];
+    // Delivery log: proves whether Meta is sending anything at all (read by the connection check).
+    const kinds = entries.flatMap((e: any) => [
+      ...(Array.isArray(e.changes) ? e.changes.map((c: any) => String(c.field || "change")) : []),
+      ...(Array.isArray(e.messaging) ? e.messaging.map(() => "messaging") : []),
+    ]);
+    await db.doc("meta/webhook").set(
+      { lastPostAt: new Date().toISOString(), lastObject: String(body?.object || ""), lastIds: entries.map((e: any) => String(e.id || "")).slice(0, 5), lastKinds: kinds.slice(0, 10) },
+      { merge: true }
+    ).catch(() => {});
 
     for (const entry of entries) {
       const igUserId = String(entry.id || "");
@@ -173,6 +251,7 @@ export default async function handler(req: any, res: any) {
       const account = await findAccount(db, igUserId);
       if (!account?.token || !account.uid) {
         console.log("[webhook] no connected account for ig user", igUserId);
+        await db.doc("meta/webhook").set({ lastUnknownIgId: igUserId, lastUnknownAt: new Date().toISOString() }, { merge: true }).catch(() => {});
         continue;
       }
       const base = `users/${account.uid}/accounts/${account.accountId}`;
