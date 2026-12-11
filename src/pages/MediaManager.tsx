@@ -371,6 +371,14 @@ export default function MediaManager() {
                           {t.emoji}
                         </button>
                       ))}
+                      <button
+                        type="button"
+                        title="See latest comments"
+                        onClick={(e) => { e.stopPropagation(); setCommentsItem(item); }}
+                        className="ml-auto flex h-8 items-center gap-1 rounded-xl bg-white/15 px-2.5 text-xs font-semibold text-white backdrop-blur hover:bg-white/30"
+                      >
+                        <MessageCircle className="size-3.5" /> {item.comments_count ?? 0}
+                      </button>
                     </div>
                     <button className="btn-primary w-full !py-2 text-xs"><Zap className="size-3.5" /> {live ? 'Edit automation' : 'Automate'}</button>
                   </div>
