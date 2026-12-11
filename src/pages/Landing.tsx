@@ -636,7 +636,7 @@ function Footer() {
             <a href="/terms" className="hover:text-ink">Terms</a>
             <a href="/data-deletion" className="hover:text-ink">Data deletion</a>
           </div>
-          <p className="text-center text-xs text-faint">© 2026 {BRAND}. Not affiliated with Meta or Instagram.</p>
+          <p className="text-center text-xs text-faint">© 2026 {BRAND} by Boostupp Media. Not affiliated with Meta or Instagram.</p>
         </div>
       </div>
     </footer>

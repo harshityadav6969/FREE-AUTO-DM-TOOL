@@ -3,6 +3,7 @@ import { Instagram, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const CONTACT_EMAIL = 'boostuppmedia@gmail.com';
+export const OPERATOR = 'Boostupp Media';
 
 export function LegalLayout({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {
   return (
@@ -29,6 +30,7 @@ export function LegalLayout({ title, updated, children }: { title: string; updat
           <Link to="/terms" className="hover:text-white">Terms of Service</Link>
           <Link to="/data-deletion" className="hover:text-white">Data Deletion</Link>
         </nav>
+        <p className="mt-4 text-center text-xs text-white/40">Murmur is a product of {OPERATOR}. Contact: {CONTACT_EMAIL}</p>
       </div>
     </div>
   );
@@ -48,7 +50,7 @@ export function Terms() {
     <LegalLayout title="Terms of Service" updated="December 10, 2026">
       <Section heading="1. The service">
         <p>
-          Murmur lets owners of Instagram Business and Creator accounts send automatic direct messages when
+          Murmur is a product operated by {OPERATOR} ("we", "us"). It lets owners of Instagram Business and Creator accounts send automatic direct messages when
           someone comments or messages a keyword they choose. You connect your account through Instagram's official
           login, and you can disconnect it at any time.
         </p>

@@ -27,7 +27,7 @@ export default function Privacy() {
             <div>
               <h2 className="text-xl font-medium text-white mb-4 italic">1. Introduction</h2>
               <p>
-                Welcome to Murmur ("we," "our," or "us"). We respect your privacy and are committed to protecting your personal data. This privacy policy will inform you about how we look after your personal data when you visit our website and tell you about your privacy rights.
+                Welcome to Murmur, a product operated by Boostupp Media ("we," "our," or "us"). We respect your privacy and are committed to protecting your personal data. This privacy policy will inform you about how we look after your personal data when you visit our website and tell you about your privacy rights.
               </p>
             </div>
 
@@ -89,7 +89,7 @@ export default function Privacy() {
         </section>
 
         <footer className="mt-12 text-center">
-          <p className="text-white/20 text-[10px] font-bold uppercase tracking-[0.3em]">Murmur Compliance Team</p>
+          <p className="text-white/20 text-[10px] font-bold uppercase tracking-[0.3em]">Murmur · operated by Boostupp Media</p>
         </footer>
       </div>
     </div>
