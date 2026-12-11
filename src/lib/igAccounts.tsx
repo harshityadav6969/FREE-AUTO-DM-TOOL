@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { collection, deleteDoc, doc, onSnapshot, setDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, setDoc } from "firebase/firestore";
+import { ACCOUNT_LIMIT_MESSAGE, limitsFor, type PlanId } from "./plans";
 import { db } from "./firebase";
 import { useAuth } from "./AuthContext";
 import axios from "axios";
@@ -75,8 +76,14 @@ export async function persistIgAccount(
     mediaCount: profile.mediaCount || 0,
     isActive: true,
     tokenType: extras.tokenType || "long-lived",
+    connectedAt: new Date().toISOString(),
     ...(tokenExpiresAt ? { tokenExpiresAt } : {}),
   };
+
+  const planRaw = String((await getDoc(doc(db, `users/${uid}`)).catch(() => null))?.get("plan") || "free");
+  const plan = (["pro", "founder"].includes(planRaw) ? planRaw : "free") as PlanId;
+  const others = (await getDocs(collection(db, `users/${uid}/accounts`))).docs.filter((d) => d.id !== instagramId);
+  if (others.length >= limitsFor(plan).accounts) throw new Error(ACCOUNT_LIMIT_MESSAGE(plan));
 
   const saved = { id: instagramId, ...payload } as IgAccount;
   clearLocalIgCache(); // older versions kept a browser copy; it leaked between Gmail accounts

@@ -519,7 +519,7 @@ function Bento() {
 function Pricing({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number | null }) {
   const soldOut = seatsLeft === 0;
   const cards = [
-    { id: 'free', plan: PLANS.free, features: [`${PLANS.free.automations} automations`, `${PLANS.free.dmsPerMonth} DMs / month`, 'All workflows', '1 Instagram account'], cta: 'Start free', highlight: false },
+    { id: 'free', plan: PLANS.free, features: [`${PLANS.free.automations} automations`, `${PLANS.free.dmsPerMonth.toLocaleString('en-US')} DMs / month`, 'All workflows', `${PLANS.free.accounts} Instagram account`], cta: 'Start free', highlight: false },
     { id: 'pro', plan: PLANS.pro, features: ['Unlimited automations', 'Unlimited DMs', 'Any-word triggers', 'Rotating public replies', `${PLANS.pro.accounts} Instagram accounts`], cta: 'Go Pro', highlight: true },
     { id: 'founder', plan: PLANS.founder, features: ['Everything in Pro', 'Free for life', 'Founding badge', 'Shape the roadmap'], cta: soldOut ? 'All seats taken' : 'Claim a seat', highlight: false },
   ];
@@ -567,7 +567,7 @@ function Faq() {
     ['Is this allowed by Instagram?', `Yes. ${BRAND} uses Instagram's official API and the “private reply” feature Meta built for exactly this. We never ask for your password.`],
     ['Do I need a Business or Creator account?', 'Yes. Instagram only allows automated replies on professional accounts. Switching is free and takes a minute in Instagram settings.'],
     ['What does “any-word trigger” mean?', 'Instead of waiting for a keyword, Murmur can DM everyone who comments on a reel. Great for giveaways and launches.'],
-    ['What happens after 500 DMs on Free?', 'Automations pause until next month, or you upgrade to Pro for unlimited. You’ll never be charged by surprise.'],
+    [`What happens after ${PLANS.free.dmsPerMonth.toLocaleString('en-US')} DMs on Free?`, 'Automations pause until next month, or you upgrade to Pro for unlimited. You’ll never be charged by surprise.'],
     ['How do founding seats work?', `The first ${FOUNDER_SEATS} people to sign up get Pro free, for life. It's applied automatically when you create your account.`],
     ['Can I pay with UPI?', `Yes. In India, Pro is ${PRO_PRICE.INR.label} a month with UPI AutoPay (GPay, PhonePe, Paytm), Indian cards or netbanking. Everywhere else it is ${PRO_PRICE.USD.label} by card.`],
     ['Can I cancel?', 'Anytime, from the Billing page, in one click. You keep Pro until the end of the billing period.'],

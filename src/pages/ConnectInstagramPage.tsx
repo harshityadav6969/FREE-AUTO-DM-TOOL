@@ -11,6 +11,9 @@ import { cn } from '../lib/utils';
 import { buildIgAuthUrl, canStartIgLogin, IG_REGISTERED_SITE, localAccountSuggestion } from '../lib/instagram';
 import { useIgAccounts } from '../lib/igAccounts';
 import { useAuth } from '../lib/AuthContext';
+import { usePlan } from '../lib/billing';
+import { ACCOUNT_LIMIT_MESSAGE, limitsFor } from '../lib/plans';
+import { Link } from 'react-router-dom';
 import axios from 'axios';
 
 type IgAccount = {
@@ -22,7 +25,9 @@ type IgAccount = {
 };
 
 export default function ConnectInstagramPage() {
-  const { primary, connected, disconnectAccount } = useIgAccounts();
+  const { primary, connected, disconnectAccount, accounts } = useIgAccounts();
+  const { plan } = usePlan();
+  const atLimit = accounts.length >= limitsFor(plan).accounts;
   const { user } = useAuth();
   const [disconnecting, setDisconnecting] = useState(false);
   const [step, setStep] = useState<'IDLE' | 'SEARCHING' | 'FOUND' | 'ERROR'>('IDLE');
@@ -163,6 +168,16 @@ export default function ConnectInstagramPage() {
         </p>
       )}
 
+      {atLimit ? (
+        <div className="rounded-3xl border border-black/10 bg-white p-6 text-center">
+          <p className="text-sm font-bold text-black">{accounts.length} of {limitsFor(plan).accounts} Instagram account{limitsFor(plan).accounts === 1 ? '' : 's'} connected</p>
+          <p className="mt-2 text-xs text-black/60">{ACCOUNT_LIMIT_MESSAGE(plan)}</p>
+          {plan === 'free' && (
+            <Link to="/billing" className="mt-4 inline-block rounded-xl bg-black px-5 py-2.5 text-xs font-bold text-white">Upgrade to Pro</Link>
+          )}
+        </div>
+      ) : (
+      <>
       <div className="text-center space-y-4 mb-12">
         <h1 className="text-4xl font-black text-black tracking-tight">
           Connect your Instagram <br /> Business account
@@ -343,6 +358,9 @@ export default function ConnectInstagramPage() {
           )}
         </div>
       </div>
+
+      </>
+      )}
 
       <div className="mt-12 p-6 bg-white border border-black/5 rounded-3xl space-y-4">
         <div className="flex items-center gap-2 text-black">

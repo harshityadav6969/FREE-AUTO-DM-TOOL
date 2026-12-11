@@ -276,6 +276,16 @@ export default async function handler(req: any, res: any) {
       // Plan comes from billing/{uid}, which only the server can write.
       const billSnap = await db.doc(`billing/${account.uid}`).get();
       const plan = (["pro", "founder"].includes(billSnap.get("plan")) ? billSnap.get("plan") : "free") as PlanId;
+      // Account limit: only the oldest N connected Instagram accounts run (Free 1, Pro 3).
+      const owned = (await db.collection(`users/${account.uid}/accounts`).get()).docs
+        .map((d: any) => ({ id: d.id, at: String(d.get("connectedAt") || "") }))
+        .sort((a: any, b: any) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id))
+        .slice(0, limitsFor(plan).accounts)
+        .map((a: any) => a.id);
+      if (!owned.includes(account.accountId)) {
+        await db.doc(base).set({ lastEventNote: "Paused: over your plan's Instagram account limit" }, { merge: true }).catch(() => {});
+        continue;
+      }
       // Free plan: only the 3 oldest active automations run.
       if (!isUnlimited(plan)) {
         const ts = (r: any) => (r.createdAt?.toMillis ? r.createdAt.toMillis() : Date.parse(r.createdAt || "") || 0);

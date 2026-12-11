@@ -17,7 +17,7 @@ export const PLANS: Record<
     name: 'Free',
     price: '$0',
     period: 'forever',
-    dmsPerMonth: 500,
+    dmsPerMonth: 1000,
     automations: 3,
     accounts: 1,
     blurb: 'Try it on your next reel.',
@@ -49,3 +49,8 @@ export function isUnlimited(plan: PlanId | undefined) {
 export function limitsFor(plan: PlanId | undefined) {
   return PLANS[plan && plan in PLANS ? plan : 'free'];
 }
+
+export const ACCOUNT_LIMIT_MESSAGE = (plan: PlanId | undefined) =>
+  isUnlimited(plan)
+    ? `Your plan includes up to ${limitsFor(plan).accounts} Instagram accounts. Disconnect one before adding another.`
+    : `The Free plan includes ${limitsFor('free').accounts} Instagram account. Upgrade to Pro to connect up to ${PLANS.pro.accounts}.`;

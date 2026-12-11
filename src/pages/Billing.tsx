@@ -47,7 +47,7 @@ export default function Billing() {
               <p className="mt-2 text-muted">
                 {plan === 'founder' && `Founding member #${founderSeat ?? ''}: Pro features, free for life.`}
                 {plan === 'pro' && `${PRO_PRICE[paidIn === 'INR' ? 'INR' : 'USD'].label}/month · ${planStatus || 'active'}${cancelAtPeriodEnd ? ' · renewal cancelled, Pro until the month ends' : ''}`}
-                {plan === 'free' && `${limitsFor('free').automations} automations · ${limitsFor('free').dmsPerMonth} DMs a month`}
+                {plan === 'free' && `${limitsFor('free').automations} automations · ${limitsFor('free').dmsPerMonth.toLocaleString('en-US')} DMs a month · ${limitsFor('free').accounts} Instagram account`}
               </p>
               <div className="mt-8">
                 <div className="mb-2 flex justify-between text-sm"><span className="text-muted">DMs this month</span><span>{isUnlimited(plan) ? `${dms} · unlimited` : `${dms} / ${limitsFor(plan).dmsPerMonth}`}</span></div>

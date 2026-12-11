@@ -1,6 +1,6 @@
 import { exchangeForLongLivedToken, parseTokenPayload } from "./_lib/igTokens.js";
 import { getAdmin } from "./_lib/firebaseAdmin.js";
-import { makeState, readState, saveConnection, UnusableAccount } from "./_lib/igConnect.js";
+import { AccountLimit, makeState, readState, saveConnection, UnusableAccount } from "./_lib/igConnect.js";
 
 export const config = { runtime: "nodejs", maxDuration: 25 };
 
@@ -208,7 +208,7 @@ export default async function handler(req: any, res: any) {
           });
           return json(200, { ...result.parsed, saved: true, ...saved });
         } catch (error) {
-          if (error instanceof UnusableAccount) return json(400, { error: error.message });
+          if (error instanceof UnusableAccount || error instanceof AccountLimit) return json(400, { error: error.message });
           console.log("[ig-exchange] server save failed", error instanceof Error ? error.message : error);
         }
       }
