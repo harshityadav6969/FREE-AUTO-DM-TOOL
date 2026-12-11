@@ -1,8 +1,33 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { getAdmin } from "./_lib/firebaseAdmin.js";
 import { matchComment, type MatchMode } from "../src/lib/matcher.js";
 import { limitsFor, isUnlimited, type PlanId } from "../src/lib/plans.js";
 
-export const config = { runtime: "nodejs", maxDuration: 20 };
+export const config = { runtime: "nodejs", maxDuration: 20, api: { bodyParser: false } };
+
+async function rawBody(req: any): Promise<Buffer> {
+  // Meta signs the exact bytes, so never re-serialise a parsed body.
+  if (Buffer.isBuffer(req.rawBody)) return req.rawBody;
+  if (typeof req.text === "function") return Buffer.from(await req.text());
+  if (req.readable !== false && typeof req[Symbol.asyncIterator] === "function") {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    if (chunks.length) return Buffer.concat(chunks);
+  }
+  const b = req.body;
+  return Buffer.isBuffer(b) ? b : Buffer.from(typeof b === "string" ? b : JSON.stringify(b ?? {}));
+}
+
+/** Meta signs every webhook with the app secret (X-Hub-Signature-256: sha256=<hex>). */
+function signedByMeta(raw: Buffer, signature: string) {
+  const given = String(signature || "").replace(/^sha256=/, "");
+  if (!given) return false;
+  const secrets = [process.env.INSTAGRAM_APP_SECRET, process.env.META_APP_SECRET].filter(Boolean) as string[];
+  return secrets.some((secret) => {
+    const expected = createHmac("sha256", secret).update(raw).digest("hex");
+    return expected.length === given.length && timingSafeEqual(Buffer.from(expected), Buffer.from(given));
+  });
+}
 
 type Rule = {
   id?: string;
@@ -77,25 +102,6 @@ function errorText(data: any) {
   return String(data?.error?.message || data?.message || "Instagram rejected the message").slice(0, 300);
 }
 
-async function readBody(req: any) {
-  if (req.body && typeof req.body === "object") return req.body;
-  if (typeof req.body === "string") {
-    try {
-      return JSON.parse(req.body);
-    } catch {
-      return {};
-    }
-  }
-  if (typeof req.json === "function") return req.json().catch(() => ({}));
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
-  } catch {
-    return {};
-  }
-}
-
 async function findAccount(db: any, igUserId: string) {
   const lookup = await db.doc(`igLookup/${igUserId}`).get();
   if (lookup.exists) {
@@ -134,7 +140,16 @@ export default async function handler(req: any, res: any) {
     return json(res, 403, "forbidden");
   }
 
-  const body = await readBody(req);
+  const raw = await rawBody(req);
+  const sigHeader = String(req.headers?.["x-hub-signature-256"] || (typeof req.headers?.get === "function" ? req.headers.get("x-hub-signature-256") : "") || "");
+  if (!signedByMeta(raw, sigHeader)) {
+    console.log("[webhook] rejected: bad or missing Meta signature");
+    const admin = getAdmin();
+    await admin?.firestore().doc("meta/webhook").set({ lastBadSignatureAt: new Date().toISOString() }, { merge: true }).catch(() => {});
+    return json(res, 401, "bad signature");
+  }
+  let body: any = {};
+  try { body = JSON.parse(raw.toString("utf8") || "{}"); } catch { body = {}; }
 
   try {
     const admin = getAdmin();
