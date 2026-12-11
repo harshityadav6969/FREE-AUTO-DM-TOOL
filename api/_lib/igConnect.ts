@@ -30,6 +30,13 @@ export function readState(state: string): string | null {
   return uid;
 }
 
+/** Instagram issued a token but refuses to serve the account (personal account, or not allowed on the app yet). */
+export class UnusableAccount extends Error {
+  constructor() {
+    super("Instagram logged you in but won't let Murmur use this account yet. While Murmur's Meta app is in Development mode, only accounts added as Instagram Testers can be used; once the app is approved and Live, any Professional (Business or Creator) account works.");
+  }
+}
+
 async function graph(path: string, token: string, method: "GET" | "POST" = "GET") {
   const sep = path.includes("?") ? "&" : "?";
   const res = await fetch(`https://graph.instagram.com/v25.0/${path}${sep}access_token=${encodeURIComponent(token)}`, {
@@ -48,7 +55,12 @@ export async function saveConnection(
   extras: { expiresIn?: number; tokenType?: string }
 ) {
   const me = await graph("me?fields=user_id,username,name,profile_picture_url,followers_count,media_count", token);
-  const instagramId = String(knownId || me.data.user_id || me.data.id || "").replace(/[^0-9A-Za-z_-]/g, "");
+  if (!me.ok || !me.data.username) {
+    console.log("[ig-connect] /me failed", JSON.stringify(me.data));
+    throw new UnusableAccount();
+  }
+  // user_id is the professional account id that webhooks and the media API use.
+  const instagramId = String(me.data.user_id || knownId || me.data.id || "").replace(/[^0-9A-Za-z_-]/g, "");
   if (!instagramId) throw new Error("Instagram did not return an account id");
   const tokenExpiresAt = extras.expiresIn ? new Date(Date.now() + extras.expiresIn * 1000).toISOString() : "";
   const now = new Date().toISOString();

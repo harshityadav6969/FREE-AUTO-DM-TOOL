@@ -133,7 +133,7 @@ function IgRootCallback() {
         navigate("/dashboard?connected=1", { replace: true });
       } catch (persistError) {
         console.error("Saved Instagram token locally; attach failed", persistError);
-        setError("Instagram token was received but could not be saved to your workspace.");
+        setError(persistError instanceof Error && persistError.message ? persistError.message : "Instagram token was received but could not be saved to your workspace.");
         setStatus("error");
       }
     })();

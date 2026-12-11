@@ -53,7 +53,7 @@ export default function Dashboard() {
     <div className="space-y-10">
       <div className="grid items-center gap-8 lg:grid-cols-[1.4fr_1fr]">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-violet-2">{connected ? `@${primary?.username || ''}` : 'Welcome'}</p>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-violet-2">{connected && primary?.username ? `@${primary.username}` : 'Welcome'}</p>
           <h1 className="mt-2 font-display text-[clamp(2.6rem,5vw,4.2rem)] leading-[0.95]">
             {connected ? <>Your comments are <span className="italic text-gradient">in good hands.</span></> : <>Let’s get your <span className="italic text-gradient">first DM</span> out.</>}
           </h1>

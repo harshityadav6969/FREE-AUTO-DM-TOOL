@@ -123,7 +123,13 @@ export default function ConnectInstagramPage() {
       {connected ? (
         <div className="mb-8 p-5 rounded-3xl border border-black/10 bg-white flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="flex-1">
-            <p className="text-sm font-bold text-black">Connected as @{primary?.username || "instagram"}</p>
+            <p className="text-sm font-bold text-black">{primary?.username ? <>Connected as @{primary.username}</> : <>This Instagram connection doesn't work</>}</p>
+            {!primary?.username && (
+              <p className="text-xs text-red-600 mt-1">
+                Instagram logged in but refuses to serve this account. While the app is in Development mode only accounts added as
+                Instagram Testers work, and the account must be Professional (Business or Creator). Disconnect, fix that, then connect again.
+              </p>
+            )}
             <p className="text-xs text-black/50 mt-1">Disconnect to remove the saved token, then connect again for a fresh 60-day login.</p>
             <p className="text-xs text-black/60 mt-2">
               {primary?.lastEventAt

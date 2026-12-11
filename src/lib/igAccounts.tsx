@@ -51,7 +51,12 @@ export async function persistIgAccount(
     });
     profile = { ...profile, ...(res.data as IgAccount) };
   } catch (error) {
-    console.error("Instagram profile fetch skipped", error);
+    console.error("Instagram profile fetch failed", error);
+  }
+  if (!profile.username) {
+    throw new Error(
+      "Instagram logged you in but won't let Murmur use this account yet. While Murmur's Meta app is in Development mode, only accounts added as Instagram Testers can be used; once the app is approved and Live, any Professional (Business or Creator) account works."
+    );
   }
 
   const instagramId = String(profile.instagramId || knownId).replace(/[^a-zA-Z0-9_-]/g, "");

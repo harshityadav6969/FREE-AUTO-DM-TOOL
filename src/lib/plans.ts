@@ -1,7 +1,7 @@
 // Single source of truth for plans, shared by the site, the app and the API.
 export type PlanId = 'free' | 'pro' | 'founder';
 
-export const FOUNDER_SEATS = 100;
+export const FOUNDER_SEATS = 20;
 
 /** Pro price per currency. INR is charged through Razorpay (UPI AutoPay, Indian cards, netbanking). */
 export const PRO_PRICE = {
