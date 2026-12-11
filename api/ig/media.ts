@@ -143,7 +143,7 @@ async function fetchComments(token: string, mediaId: string) {
   const id = mediaId.replace(/[^0-9A-Za-z_]/g, "");
   if (!id) return { error: "Missing media id", comments: [] };
   const res = await fetch(
-    `https://graph.instagram.com/v25.0/${id}/comments?fields=id,text,username,timestamp,like_count&limit=20&access_token=${encodeURIComponent(token)}`,
+    `https://graph.instagram.com/v25.0/${id}/comments?fields=id,text,username,timestamp,like_count,from&limit=20&access_token=${encodeURIComponent(token)}`,
     { signal: AbortSignal.timeout(8000) }
   );
   const data = (await res.json().catch(() => ({}))) as { data?: Record<string, any>[]; error?: { message?: string } };
@@ -155,7 +155,7 @@ async function fetchComments(token: string, mediaId: string) {
     comments: data.data.map((c) => ({
       id: String(c.id || ""),
       text: String(c.text || ""),
-      username: String(c.username || ""),
+      username: String(c.username || c.from?.username || ""),
       timestamp: String(c.timestamp || ""),
       likes: Number(c.like_count) || 0,
     })),

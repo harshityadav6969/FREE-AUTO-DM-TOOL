@@ -474,7 +474,12 @@ function CommentsSheet({ item, token, onClose, onAutomate }: { item: IGMEDIA; to
           ))}
         </div>
         <div className="border-t border-white/10 p-4">
-          <button onClick={onAutomate} className="btn-primary w-full"><Zap className="size-4" /> Automate this reel</button>
+          {(item.ruleCount ?? 0) > 0 && (
+            <p className="mb-3 flex items-center justify-center gap-1.5 text-xs text-mint">
+              <span className="size-1.5 animate-pulse rounded-full bg-mint" /> {item.ruleCount} automation{item.ruleCount === 1 ? '' : 's'} live on this reel
+            </p>
+          )}
+          <button onClick={onAutomate} className="btn-primary w-full"><Zap className="size-4" /> {(item.ruleCount ?? 0) > 0 ? 'Edit automation' : 'Automate this reel'}</button>
         </div>
       </motion.div>
     </motion.div>
