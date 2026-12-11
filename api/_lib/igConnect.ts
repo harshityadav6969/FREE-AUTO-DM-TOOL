@@ -1,0 +1,85 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+// Ties an Instagram login to the Murmur account that started it, so the server can save the
+// connection even when Instagram returns to a different browser window (common on Android).
+
+function secret() {
+  return process.env.INSTAGRAM_APP_SECRET || process.env.META_APP_SECRET || "";
+}
+
+function sign(payload: string) {
+  return createHmac("sha256", secret()).update(payload).digest("base64url");
+}
+
+/** state = uid.expiry.signature (valid 20 minutes). */
+export function makeState(uid: string) {
+  if (!secret()) return "";
+  const payload = `${uid}.${Date.now() + 20 * 60 * 1000}`;
+  return `${payload}.${sign(payload)}`;
+}
+
+export function readState(state: string): string | null {
+  if (!state || !secret()) return null;
+  const parts = state.split(".");
+  if (parts.length !== 3) return null;
+  const [uid, exp, sig] = parts;
+  const expected = Buffer.from(sign(`${uid}.${exp}`));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  if (!/^[A-Za-z0-9]{10,128}$/.test(uid) || Number(exp) < Date.now()) return null;
+  return uid;
+}
+
+async function graph(path: string, token: string, method: "GET" | "POST" = "GET") {
+  const sep = path.includes("?") ? "&" : "?";
+  const res = await fetch(`https://graph.instagram.com/v25.0/${path}${sep}access_token=${encodeURIComponent(token)}`, {
+    method,
+    signal: AbortSignal.timeout(7000),
+  });
+  return { ok: res.ok, data: (await res.json().catch(() => ({}))) as any };
+}
+
+/** Saves the Instagram account to users/{uid} and routes its webhooks there (one owner per IG account). */
+export async function saveConnection(
+  db: any,
+  uid: string,
+  token: string,
+  knownId: string,
+  extras: { expiresIn?: number; tokenType?: string }
+) {
+  const me = await graph("me?fields=user_id,username,name,profile_picture_url,followers_count,media_count", token);
+  const instagramId = String(knownId || me.data.user_id || me.data.id || "").replace(/[^0-9A-Za-z_-]/g, "");
+  if (!instagramId) throw new Error("Instagram did not return an account id");
+  const tokenExpiresAt = extras.expiresIn ? new Date(Date.now() + extras.expiresIn * 1000).toISOString() : "";
+  const now = new Date().toISOString();
+
+  const lookupRef = db.doc(`igLookup/${instagramId}`);
+  const previousOwner = String((await lookupRef.get()).get("uid") || "");
+
+  const batch = db.batch();
+  batch.set(
+    db.doc(`users/${uid}/accounts/${instagramId}`),
+    {
+      instagramId,
+      pageAccessToken: token,
+      username: me.data.username || "",
+      name: me.data.name || me.data.username || "",
+      profilePicture: me.data.profile_picture_url || "",
+      followersCount: Number(me.data.followers_count || 0),
+      mediaCount: Number(me.data.media_count || 0),
+      isActive: true,
+      tokenType: extras.tokenType || "long-lived",
+      connectedAt: now,
+      ...(tokenExpiresAt ? { tokenExpiresAt } : {}),
+    },
+    { merge: true }
+  );
+  batch.set(lookupRef, { uid, accountId: instagramId, pageAccessToken: token, updatedAt: now, ...(tokenExpiresAt ? { tokenExpiresAt } : {}) }, { merge: true });
+  // An Instagram account belongs to one Murmur account at a time.
+  if (previousOwner && previousOwner !== uid) batch.delete(db.doc(`users/${previousOwner}/accounts/${instagramId}`));
+  await batch.commit();
+
+  const sub = await graph(`me/subscribed_apps?subscribed_fields=comments,messages,live_comments`, token, "POST");
+  if (!sub.ok) console.log("[ig-connect] subscribe failed", JSON.stringify(sub.data));
+  return { instagramId, username: String(me.data.username || ""), movedFromOtherAccount: Boolean(previousOwner && previousOwner !== uid), subscribed: sub.ok };
+}

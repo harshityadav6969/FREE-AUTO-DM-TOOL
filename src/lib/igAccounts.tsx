@@ -16,6 +16,9 @@ export type IgAccount = {
   followersCount?: number;
   mediaCount?: number;
   isActive?: boolean;
+  lastEventAt?: string;
+  lastEventText?: string;
+  lastEventNote?: string;
 };
 
 type Ctx = {
@@ -71,11 +74,7 @@ export async function persistIgAccount(
   };
 
   const saved = { id: instagramId, ...payload } as IgAccount;
-  localStorage.setItem("ig_access_token", token);
-  localStorage.setItem("ig_connected", "1");
-  localStorage.setItem("ig_username", payload.username);
-  localStorage.setItem("ig_user_id", instagramId);
-  localStorage.setItem("ig_account", JSON.stringify(saved));
+  clearLocalIgCache(); // older versions kept a browser copy; it leaked between Gmail accounts
   try {
     await setDoc(doc(db, `users/${uid}/accounts/${instagramId}`), payload, { merge: true });
     await setDoc(
@@ -131,35 +130,18 @@ export function IgAccountsProvider({ children }: { children: React.ReactNode }) 
       setLoading(false);
       return;
     }
-    const hydrateLocal = () => {
-      try {
-        const cached = localStorage.getItem("ig_account");
-        setAccounts(cached ? [JSON.parse(cached) as IgAccount] : []);
-      } catch {
-        setAccounts([]);
-      }
-      setLoading(false);
-    };
-
+    clearLocalIgCache();
+    setLoading(true);
+    // Only the server copy counts, so a different Gmail account never sees someone else's Instagram.
     const unsub = onSnapshot(
       collection(db, `users/${user.uid}/accounts`),
       (snap) => {
-        const next = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<IgAccount, "id">) }));
-        if (next.length) {
-          setAccounts(next);
-          setLoading(false);
-          return;
-        }
-        const cached = localStorage.getItem("ig_account");
-        if (cached) {
-          void hydrateLocal();
-          return;
-        }
-        setAccounts([]);
+        setAccounts(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<IgAccount, "id">) })));
         setLoading(false);
       },
       () => {
-        void hydrateLocal();
+        setAccounts([]);
+        setLoading(false);
       }
     );
     return unsub;

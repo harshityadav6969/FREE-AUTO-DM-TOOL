@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-route
 import axios from 'axios';
 import { AuthProvider, useAuth } from './lib/AuthContext';
 import { IgAccountsProvider } from './lib/igAccounts';
-import { attachPendingIgToken, savePendingIgToken, hasPendingIgToken } from './lib/pendingIg';
+import { attachPendingIgToken, savePendingIgToken, hasPendingIgToken, clearPendingIgToken } from './lib/pendingIg';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import MediaManager from './pages/MediaManager';
@@ -33,7 +33,7 @@ function stripCodeFromUrl() {
 function IgRootCallback() {
   const navigate = useNavigate();
   const { user, loading, signIn } = useAuth();
-  const [status, setStatus] = React.useState<"idle" | "exchanging" | "need_google" | "error">(() =>
+  const [status, setStatus] = React.useState<"idle" | "exchanging" | "need_google" | "error" | "done">(() =>
     new URLSearchParams(window.location.search).has("code") || hasPendingIgToken()
       ? hasPendingIgToken() && !new URLSearchParams(window.location.search).has("code")
         ? "need_google"
@@ -41,6 +41,7 @@ function IgRootCallback() {
       : "idle"
   );
   const [error, setError] = React.useState("");
+  const [savedAs, setSavedAs] = React.useState("");
   const persisted = React.useRef(false);
 
   React.useEffect(() => {
@@ -64,12 +65,20 @@ function IgRootCallback() {
       try {
         const res = await axios.post(
           "/api/ig-exchange",
-          { code, redirectUri: igRedirectUri() },
+          { code, redirectUri: igRedirectUri(), state: new URLSearchParams(window.location.search).get("state") || "" },
           { timeout: 12000 }
         );
         const token = res.data?.token || "";
         const instagramId = String(res.data?.instagramId || "");
         if (!token) throw new Error("No Instagram token");
+        if (res.data?.saved) {
+          // Saved on the server to the Murmur account that started the login: no second sign-in needed.
+          clearPendingIgToken();
+          stripCodeFromUrl();
+          setSavedAs(String(res.data?.username || ""));
+          setStatus("done");
+          return;
+        }
         savePendingIgToken(token, instagramId, {
           expiresIn: Number(res.data?.expiresIn || 0) || undefined,
           tokenType: String(res.data?.tokenType || ""),
@@ -106,6 +115,10 @@ function IgRootCallback() {
   }, []);
 
   React.useEffect(() => {
+    if (status === "done" && !loading && user) navigate("/dashboard?connected=1", { replace: true });
+  }, [status, loading, user, navigate]);
+
+  React.useEffect(() => {
     if (loading || persisted.current) return;
     if (!hasPendingIgToken()) return;
     if (!user) {
@@ -131,7 +144,17 @@ function IgRootCallback() {
   return (
     <div className="fixed inset-0 z-[500] bg-night text-ink flex items-center justify-center p-6">
       <div className="max-w-md w-full glass glow-edge rounded-3xl p-8 text-center">
-        {status === "error" ? (
+        {status === "done" ? (
+          <>
+            <h1 className="text-xl font-bold mb-2">Instagram connected{savedAs ? ` as @${savedAs}` : ""} ✓</h1>
+            <p className="text-sm text-muted mb-6">
+              It is saved to your Murmur account. If you started in another window, you can close this one and go back there.
+            </p>
+            <button type="button" onClick={() => window.location.replace("/dashboard?connected=1")} className="btn-primary w-full">
+              Open dashboard
+            </button>
+          </>
+        ) : status === "error" ? (
           <>
             <h1 className="text-xl font-bold mb-2">Instagram connect failed</h1>
             <p className="text-sm text-muted mb-6">{error}</p>

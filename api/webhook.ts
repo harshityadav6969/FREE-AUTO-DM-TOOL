@@ -164,6 +164,19 @@ export default async function handler(req: any, res: any) {
       const rules = (await db.collection(`${base}/rules`).get()).docs
         .map((d: any) => ({ id: d.id, ...(d.data() as Rule) }))
         .filter((r: Rule) => r.isActive !== false && r.resource);
+      // Heartbeat: shows in the app whether Instagram is delivering events, and what happened.
+      const firstText = String(comments[0]?.text || messages[0]?.message?.text || "").slice(0, 80);
+      const note = !rules.length
+        ? "No active automations on this account"
+        : comments.length
+          ? (rules.some((r: Rule) => !r.onlyDms && (!r.mediaId || r.mediaId === String(comments[0]?.media?.id || "")) && matchComment(r, String(comments[0]?.text || "")))
+            ? "Comment matched an automation"
+            : "Comment did not match any automation")
+          : "DM received";
+      await db.doc(base).set(
+        { lastEventAt: new Date().toISOString(), lastEventKind: comments.length ? "comment" : "dm", lastEventText: firstText, lastEventNote: note },
+        { merge: true }
+      ).catch(() => {});
       if (!rules.length) continue;
 
       // Plan comes from billing/{uid}, which only the server can write.

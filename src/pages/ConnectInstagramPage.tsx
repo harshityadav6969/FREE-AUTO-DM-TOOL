@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { buildIgAuthUrl, canStartIgLogin, IG_REGISTERED_SITE, localAccountSuggestion } from '../lib/instagram';
 import { useIgAccounts } from '../lib/igAccounts';
+import { useAuth } from '../lib/AuthContext';
 import axios from 'axios';
 
 type IgAccount = {
@@ -22,6 +23,7 @@ type IgAccount = {
 
 export default function ConnectInstagramPage() {
   const { primary, connected, disconnectAccount } = useIgAccounts();
+  const { user } = useAuth();
   const [disconnecting, setDisconnecting] = useState(false);
   const [step, setStep] = useState<'IDLE' | 'SEARCHING' | 'FOUND' | 'ERROR'>('IDLE');
   const [username, setUsername] = useState('');
@@ -103,7 +105,17 @@ export default function ConnectInstagramPage() {
       return;
     }
     setIsOAuthLoading(true);
-    window.location.href = buildIgAuthUrl();
+    // A signed note naming this Murmur account travels with the Instagram login, so the server can
+    // save the connection even if Instagram comes back in another browser window.
+    let state = '';
+    try {
+      const idToken = await user?.getIdToken();
+      const res = await axios.post('/api/ig-exchange?action=state', {}, { headers: { Authorization: `Bearer ${idToken || ''}` } });
+      state = String(res.data?.state || '');
+    } catch (e) {
+      console.warn('Could not prepare Instagram login note', e);
+    }
+    window.location.href = buildIgAuthUrl(state);
   };
 
   return (
@@ -113,12 +125,17 @@ export default function ConnectInstagramPage() {
           <div className="flex-1">
             <p className="text-sm font-bold text-black">Connected as @{primary?.username || "instagram"}</p>
             <p className="text-xs text-black/50 mt-1">Disconnect to remove the saved token, then connect again for a fresh 60-day login.</p>
+            <p className="text-xs text-black/60 mt-2">
+              {primary?.lastEventAt
+                ? <>Last from Instagram: {new Date(primary.lastEventAt).toLocaleString()} · “{primary.lastEventText || '…'}” · {primary.lastEventNote}</>
+                : <>No comments received from Instagram yet. Comment on one of your reels from another account to test.</>}
+            </p>
           </div>
           <button
             type="button"
             disabled={disconnecting}
             onClick={async () => {
-              if (!window.confirm("Disconnect this Instagram account from InstaFlow?")) return;
+              if (!window.confirm("Disconnect this Instagram account from Murmur?")) return;
               setDisconnecting(true);
               try {
                 await disconnectAccount(primary?.id);
@@ -132,6 +149,12 @@ export default function ConnectInstagramPage() {
           </button>
         </div>
       ) : null}
+
+      {user?.email && (
+        <p className="mb-6 text-center text-xs text-black/50">
+          Signed in to Murmur as <b className="text-black">{user.email}</b>. Instagram will be connected to this account.
+        </p>
+      )}
 
       <div className="text-center space-y-4 mb-12">
         <h1 className="text-4xl font-black text-black tracking-tight">
@@ -180,7 +203,7 @@ export default function ConnectInstagramPage() {
                   initial={{ opacity: 0, y: -6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
-                  className="absolute left-0 right-0 top-[calc(100%+8px)] z-20 max-h-80 overflow-auto rounded-2xl border border-black/10 bg-white shadow-2xl"
+                  className="relative mt-2 max-h-80 overflow-auto rounded-2xl border border-black/10 bg-white shadow-2xl"
                 >
                   {suggestions.map((account) => (
                     <li key={account.username}>
@@ -324,7 +347,7 @@ export default function ConnectInstagramPage() {
             <div className="size-6 rounded-full bg-[#D4FF00] text-black flex items-center justify-center text-[10px] font-bold shrink-0">1</div>
             <div>
               <p className="text-xs text-black font-bold">Search your account</p>
-              <p className="text-[10px] text-black/50 mt-0.5 leading-relaxed italic">Enter your username. We'll search for your account on InstaFlow.</p>
+              <p className="text-[10px] text-black/50 mt-0.5 leading-relaxed italic">Enter your username. We'll look up your account.</p>
             </div>
           </div>
           <div className="flex gap-3">

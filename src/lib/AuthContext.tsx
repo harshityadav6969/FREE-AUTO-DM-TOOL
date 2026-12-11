@@ -106,6 +106,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    ['ig_access_token', 'ig_connected', 'ig_username', 'ig_user_id', 'ig_account'].forEach((k) => localStorage.removeItem(k));
+    sessionStorage.removeItem('pendingIgToken');
     await signOut(auth);
   };
 

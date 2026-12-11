@@ -22,7 +22,7 @@ export function igRedirectUri() {
   return `${origin}/`;
 }
 
-export function buildIgAuthUrl() {
+export function buildIgAuthUrl(state = "") {
   const params = new URLSearchParams({
     force_reauth: "true",
     client_id: IG_APP_ID,
@@ -30,6 +30,7 @@ export function buildIgAuthUrl() {
     response_type: "code",
     scope: IG_SCOPES,
   });
+  if (state) params.set("state", state);
   return `https://www.instagram.com/oauth/authorize?${params.toString()}`;
 }
 

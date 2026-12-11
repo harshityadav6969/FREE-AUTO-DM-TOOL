@@ -1,4 +1,6 @@
 import { exchangeForLongLivedToken, parseTokenPayload } from "./_lib/igTokens.js";
+import { getAdmin } from "./_lib/firebaseAdmin.js";
+import { makeState, readState, saveConnection } from "./_lib/igConnect.js";
 
 export const config = { runtime: "nodejs", maxDuration: 25 };
 
@@ -34,6 +36,14 @@ function redirectFromBody(value: unknown) {
     } catch {
       return "";
     }
+  }
+  return "";
+}
+
+function stateFromBody(value: unknown) {
+  if (value && typeof value === "object" && "state" in value) return String((value as { state?: string }).state || "");
+  if (typeof value === "string") {
+    try { return String(JSON.parse(value).state || ""); } catch { return ""; }
   }
   return "";
 }
@@ -165,13 +175,44 @@ export default async function handler(req: any, res: any) {
       return new Response(null, { status: 204 });
     }
 
+    // Step 1 (signed in): a signed note naming this Murmur account, sent along with the Instagram login.
+    const action = String(req.query?.action || new URL(String(req.url || ""), "https://x").searchParams.get("action") || "");
+    if (action === "state") {
+      const admin = getAdmin();
+      const auth = header(req, "authorization");
+      const idToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+      if (!admin || !idToken) return json(401, { error: "Sign in first" });
+      try {
+        const decoded = await admin.auth().verifyIdToken(idToken);
+        return json(200, { state: makeState(decoded.uid) });
+      } catch {
+        return json(401, { error: "Sign in first" });
+      }
+    }
+
     const host = header(req, "x-forwarded-host") || header(req, "host") || "free-auto-dm-tool.vercel.app";
     const code = await readCode(req);
     const redirectUri = resolveRedirectUri(host, redirectFromBody(req.body));
     if (!code) return json(400, { error: "Code missing", redirectUri });
 
     const result = await exchangeCode(code, redirectUri);
-    if (result.ok) return json(200, result.parsed);
+    if (result.ok) {
+      // Step 2: if the login carried a valid note, save the connection on the server right away.
+      const uid = readState(stateFromBody(req.body));
+      const admin = uid ? getAdmin() : null;
+      if (uid && admin) {
+        try {
+          const saved = await saveConnection(admin.firestore(), uid, result.parsed.token, result.parsed.instagramId, {
+            expiresIn: result.parsed.expiresIn,
+            tokenType: result.parsed.tokenType,
+          });
+          return json(200, { ...result.parsed, saved: true, ...saved });
+        } catch (error) {
+          console.log("[ig-exchange] server save failed", error instanceof Error ? error.message : error);
+        }
+      }
+      return json(200, { ...result.parsed, saved: false });
+    }
     if ("incomplete" in result && result.incomplete) {
       return json(400, {
         error: "Instagram connection incomplete, please reconnect",
