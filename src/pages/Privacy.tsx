@@ -11,7 +11,7 @@ export default function Privacy() {
             <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform">
               <Instagram className="size-5" />
             </div>
-            <span className="text-xl font-semibold tracking-tight text-white italic group-hover:text-indigo-400 transition-colors">InstaFlow</span>
+            <span className="text-xl font-semibold tracking-tight text-white italic group-hover:text-indigo-400 transition-colors">Murmur</span>
           </Link>
           <Link to="/" className="text-xs font-bold uppercase tracking-widest text-white/40 hover:text-white flex items-center gap-2 transition-colors">
             <ArrowLeft className="size-3" /> Back to Home
@@ -27,14 +27,14 @@ export default function Privacy() {
             <div>
               <h2 className="text-xl font-medium text-white mb-4 italic">1. Introduction</h2>
               <p>
-                Welcome to InstaFlow ("we," "our," or "us"). We respect your privacy and are committed to protecting your personal data. This privacy policy will inform you about how we look after your personal data when you visit our website and tell you about your privacy rights.
+                Welcome to Murmur ("we," "our," or "us"). We respect your privacy and are committed to protecting your personal data. This privacy policy will inform you about how we look after your personal data when you visit our website and tell you about your privacy rights.
               </p>
             </div>
 
             <div>
               <h2 className="text-xl font-medium text-white mb-4 italic">2. Data We Collect</h2>
               <p>
-                When you use InstaFlow through the Meta/Instagram API, we may collect:
+                When you use Murmur through the Meta/Instagram API, we may collect:
               </p>
               <ul className="list-disc pl-6 mt-2 space-y-2">
                 <li>Your Instagram account ID and username.</li>
@@ -59,7 +59,7 @@ export default function Privacy() {
             <div>
               <h2 className="text-xl font-medium text-white mb-4 italic">4. Data Security</h2>
               <p>
-                InstaFlow uses industry-standard encryption and security protocols to protect your Meta access tokens and personal information. We do not store your Instagram password.
+                Murmur uses industry-standard encryption and security protocols to protect your Meta access tokens and personal information. We do not store your Instagram password.
               </p>
               <p className="mt-3">
                 Payments are handled by Razorpay (UPI, Indian cards and netbanking) and Stripe (international cards). We never see or store your card number or UPI PIN; we only keep your plan, its status and the payment provider's subscription ID.
@@ -89,7 +89,7 @@ export default function Privacy() {
         </section>
 
         <footer className="mt-12 text-center">
-          <p className="text-white/20 text-[10px] font-bold uppercase tracking-[0.3em]">InstaFlow Compliance Team</p>
+          <p className="text-white/20 text-[10px] font-bold uppercase tracking-[0.3em]">Murmur Compliance Team</p>
         </footer>
       </div>
     </div>

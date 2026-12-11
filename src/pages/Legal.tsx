@@ -13,7 +13,7 @@ export function LegalLayout({ title, updated, children }: { title: string; updat
             <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white">
               <Instagram className="size-5" />
             </div>
-            <span className="text-xl font-semibold tracking-tight text-white">InstaFlow</span>
+            <span className="text-xl font-semibold tracking-tight text-white">Murmur</span>
           </Link>
           <Link to="/" className="text-xs font-bold uppercase tracking-widest text-white/40 hover:text-white flex items-center gap-2">
             <ArrowLeft className="size-3" /> Back to Home
@@ -48,7 +48,7 @@ export function Terms() {
     <LegalLayout title="Terms of Service" updated="December 10, 2026">
       <Section heading="1. The service">
         <p>
-          InstaFlow lets owners of Instagram Business and Creator accounts send automatic direct messages when
+          Murmur lets owners of Instagram Business and Creator accounts send automatic direct messages when
           someone comments or messages a keyword they choose. You connect your account through Instagram's official
           login, and you can disconnect it at any time.
         </p>
@@ -60,18 +60,18 @@ export function Terms() {
             You are responsible for the messages your automations send, and must follow Instagram's Community
             Guidelines, the Meta Platform Terms and applicable law. No spam, harassment or misleading content.
           </li>
-          <li>Instagram limits automated replies (for example, one private reply per comment, within 7 days). InstaFlow follows these limits.</li>
+          <li>Instagram limits automated replies (for example, one private reply per comment, within 7 days). Murmur follows these limits.</li>
         </ul>
       </Section>
       <Section heading="3. Availability">
         <p>
-          InstaFlow depends on Instagram's API. Features can change or stop working if Meta changes its platform or
+          Murmur depends on Instagram's API. Features can change or stop working if Meta changes its platform or
           restricts access. The service is provided "as is", without warranties.
         </p>
       </Section>
       <Section heading="4. Ending use">
         <p>
-          You can stop using InstaFlow at any time by disconnecting Instagram in Settings. We may suspend accounts
+          You can stop using Murmur at any time by disconnecting Instagram in Settings. We may suspend accounts
           that break these terms or Meta's policies.
         </p>
       </Section>
@@ -87,21 +87,21 @@ export function DataDeletion() {
     <LegalLayout title="Data Deletion Instructions" updated="December 10, 2026">
       <Section heading="What we store">
         <p>
-          When you connect Instagram, InstaFlow stores your Instagram account ID, username, profile picture, access
+          When you connect Instagram, Murmur stores your Instagram account ID, username, profile picture, access
           token, the keyword rules you create, and a log of automated messages sent (sender ID or username, comment
           text, and delivery status).
         </p>
       </Section>
       <Section heading="Delete your data yourself">
         <ol className="list-decimal pl-6 space-y-2">
-          <li>Sign in to InstaFlow.</li>
+          <li>Sign in to Murmur.</li>
           <li>Click <strong>Disconnect Instagram</strong> in the sidebar (or in Settings).</li>
           <li>This immediately deletes your stored access token and Instagram profile data. Your keyword rules and message logs are kept until you ask us to delete them (below).</li>
         </ol>
       </Section>
-      <Section heading="Remove InstaFlow from Instagram">
+      <Section heading="Remove Murmur from Instagram">
         <p>
-          In Instagram, go to <strong>Settings → Website permissions → Apps and websites</strong>, find InstaFlow
+          In Instagram, go to <strong>Settings → Website permissions → Apps and websites</strong>, find Murmur
           (Free Auto DM Sender) and choose <strong>Remove</strong>. This revokes our access to your account.
         </p>
       </Section>
