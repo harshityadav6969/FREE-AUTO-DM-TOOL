@@ -352,7 +352,7 @@ export default function MediaManager() {
                   </span>
                 )}
                 <div className="absolute inset-x-0 bottom-0 p-3">
-                  <div className="mb-2 flex items-center gap-3 text-[11px] text-white/80">
+                  <div className="mb-2 flex items-center gap-3 text-[11px] text-white/80 transition group-hover:pointer-events-none group-hover:opacity-0">
                     <span className="flex items-center gap-1"><Heart className="size-3" /> {item.like_count ?? 0}</span>
                     <button
                       type="button"
