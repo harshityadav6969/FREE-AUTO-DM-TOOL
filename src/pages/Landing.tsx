@@ -242,8 +242,13 @@ function Hero({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number |
         <div>
           <a href="#pricing" className="rise chip mb-7 text-muted hover:text-ink">
             <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-mint opacity-70" /><span className="relative inline-flex size-2 rounded-full bg-mint" /></span>
-            Founding members get Pro free for life
-            {seatsLeft !== null && <span className="text-ink">· {seatsLeft} of {FOUNDER_SEATS} left</span>}
+            <span className="sm:hidden whitespace-nowrap">Pro free for life</span>
+            <span className="hidden sm:inline whitespace-nowrap">Founding members get Pro free for life</span>
+            {seatsLeft !== null && (
+              <span className="whitespace-nowrap text-ink">
+                · {seatsLeft} of {FOUNDER_SEATS} <span className="sm:hidden">seats</span> left
+              </span>
+            )}
           </a>
 
           <h1 className="font-display text-[clamp(3.2rem,8vw,6.6rem)] leading-[0.92] text-ink">
