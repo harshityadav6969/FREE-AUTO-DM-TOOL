@@ -5,8 +5,14 @@ import {
   signInWithPopup, 
   signInWithRedirect,
   GoogleAuthProvider, 
-  signOut 
+  signOut,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  updateProfile,
 } from 'firebase/auth';
+import AuthDialog from '../components/AuthDialog';
 import { auth } from './firebase';
 import { db } from './firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -16,7 +22,9 @@ import { attachPendingIgToken } from './pendingIg';
 async function claimSeat(u: User) {
   // Grants a founding (lifetime Pro) seat while seats remain; safe to call repeatedly.
   try {
-    const token = await u.getIdToken();
+    if (!u.emailVerified) await u.reload().catch(() => {}); // picks up a just-clicked verification link
+    if (!u.emailVerified) return;
+    const token = await u.getIdToken(true);
     await fetch('/api/billing?action=claim', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
   } catch (e) {
     console.warn('Founding seat check failed', e);
@@ -27,8 +35,13 @@ interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
+  /** Opens the sign-in dialog (Google or email). */
   signIn: () => Promise<void>;
   loginWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  signUpWithEmail: (email: string, password: string, name: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  resendVerification: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -37,6 +50,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
@@ -105,6 +119,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const signInWithEmail = async (email: string, password: string) => {
+    await signInWithEmailAndPassword(auth, email.trim(), password);
+    setDialogOpen(false);
+  };
+
+  const signUpWithEmail = async (email: string, password: string, name: string) => {
+    const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    if (name.trim()) await updateProfile(cred.user, { displayName: name.trim() }).catch(() => {});
+    await sendEmailVerification(cred.user, { url: `${window.location.origin}/dashboard` }).catch(() => {});
+    setDialogOpen(false);
+  };
+
+  const resetPassword = async (email: string) => {
+    await sendPasswordResetEmail(auth, email.trim());
+  };
+
+  const resendVerification = async () => {
+    if (auth.currentUser) await sendEmailVerification(auth.currentUser, { url: `${window.location.origin}/dashboard` });
+  };
+
+  const googleFromDialog = async () => {
+    await loginWithGoogle();
+    setDialogOpen(false);
+  };
+
   const logout = async () => {
     ['ig_access_token', 'ig_connected', 'ig_username', 'ig_user_id', 'ig_account'].forEach((k) => localStorage.removeItem(k));
     sessionStorage.removeItem('pendingIgToken');
@@ -112,8 +151,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn: loginWithGoogle, loginWithGoogle, logout }}>
+    <AuthContext.Provider
+      value={{
+        user, profile, loading,
+        signIn: async () => setDialogOpen(true),
+        loginWithGoogle, signInWithEmail, signUpWithEmail, resetPassword, resendVerification, logout,
+      }}
+    >
       {children}
+      {dialogOpen && !user && (
+        <AuthDialog
+          onClose={() => setDialogOpen(false)}
+          onGoogle={googleFromDialog}
+          onEmailSignIn={signInWithEmail}
+          onEmailSignUp={signUpWithEmail}
+          onReset={resetPassword}
+        />
+      )}
     </AuthContext.Provider>
   );
 }

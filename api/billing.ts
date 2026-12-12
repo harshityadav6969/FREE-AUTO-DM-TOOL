@@ -197,6 +197,8 @@ async function route(req: any, res?: any) {
   const userRef = db.doc(`users/${decoded.uid}`);
 
   if (action === "claim") {
+    // Email sign-ups must verify their address first, so throwaway emails can't take the founding seats.
+    if (!decoded.email_verified) return send(res, 200, { plan: "free", needsVerification: true });
     const result = await db.runTransaction(async (tx: any) => {
       const launchRef = db.doc("meta/launch");
       const [launch, bill] = await Promise.all([tx.get(launchRef), tx.get(billRef)]);

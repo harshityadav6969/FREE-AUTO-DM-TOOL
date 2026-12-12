@@ -145,6 +145,7 @@ export default function Layout() {
       </AnimatePresence>
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
+        <VerifyEmailBanner />
         {!connected && !loading && (
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-coral/20 bg-coral/10 px-4 py-2.5 text-sm text-ink">
             <span>Instagram isn’t connected. Automations are paused until you connect.</span>
@@ -192,6 +193,25 @@ export default function Layout() {
           </div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+
+function VerifyEmailBanner() {
+  const { user, resendVerification } = useAuth();
+  const [sent, setSent] = React.useState(false);
+  if (!user || user.emailVerified || !user.providerData.some((p) => p.providerId === "password")) return null;
+  return (
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-violet/20 bg-violet/10 px-4 py-2.5 text-sm text-ink">
+      <span>Check your inbox to verify <b>{user.email}</b>. Founding member seats go to verified emails only.</span>
+      <button
+        disabled={sent}
+        onClick={() => resendVerification().then(() => setSent(true)).catch(() => setSent(true))}
+        className="chip !px-3 !py-1.5 text-xs text-ink disabled:opacity-60"
+      >
+        {sent ? "Sent, check spam too" : "Resend email"}
+      </button>
     </div>
   );
 }

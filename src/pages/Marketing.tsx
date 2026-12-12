@@ -143,7 +143,7 @@ export function CaseStudy() {
 /* ------------------------------ Tutorial ------------------------------ */
 
 const STEPS = [
-  { icon: Instagram, title: 'Connect Instagram', body: 'Sign in with Google, then tap Connect Instagram. You log in on Instagram itself, so we never see your password. You need a Business or Creator account (free to switch in Instagram settings).' },
+  { icon: Instagram, title: 'Connect Instagram', body: 'Sign in with Google or email, then tap Connect Instagram. You log in on Instagram itself, so we never see your password. You need a Business or Creator account (free to switch in Instagram settings).' },
   { icon: Film, title: 'Pick a reel', body: 'Open Posts & Reels. Your latest posts and reels load automatically. Tap the one you want to automate, or use “Rule for every post”.' },
   { icon: Wand2, title: 'Choose a workflow', body: 'Pick Link drop, Free guide, Giveaway, Price reply… or start blank. Choose Keywords, Exact or Any comment, and add words to ignore.' },
   { icon: MessageCircle, title: 'Write the DM', body: 'Write your message, add a link and a few public replies. Use “Try a comment” to test it instantly before going live.' },

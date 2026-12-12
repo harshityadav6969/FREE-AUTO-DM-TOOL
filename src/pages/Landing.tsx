@@ -261,7 +261,7 @@ function Hero({ onStart, seatsLeft }: { onStart: () => void; seatsLeft: number |
 
           <div className="rise mt-9 flex flex-wrap gap-3" style={{ animationDelay: '0.55s' }}>
             <button onClick={onStart} className="btn-primary !px-7 !py-3.5 text-base">
-              Start free with Google <ArrowRight className="size-4" />
+              Start free <ArrowRight className="size-4" />
             </button>
             <a href="#demo" className="btn-ghost !px-6 !py-3.5 text-base">
               <Play className="size-4 fill-current" /> Watch it work

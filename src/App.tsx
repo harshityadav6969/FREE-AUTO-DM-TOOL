@@ -170,14 +170,14 @@ function IgRootCallback() {
           <>
             <h1 className="text-xl font-bold mb-2">Sign in to finish connecting</h1>
             <p className="text-sm text-muted mb-6">
-              Instagram access is saved. Sign in with Google so we can attach it to your workspace.
+              Instagram access is saved. Sign in to Murmur so we can attach it to your workspace.
             </p>
             <button
               type="button"
               onClick={() => signIn()}
               className="btn-primary w-full"
             >
-              Continue with Google
+              Sign in to finish
             </button>
           </>
         ) : (
