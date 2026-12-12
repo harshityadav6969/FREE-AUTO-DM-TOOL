@@ -2,7 +2,7 @@ import React from 'react';
 import { Instagram, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-export const CONTACT_EMAIL = 'boostuppmedia@gmail.com';
+export const CONTACT_EMAIL = 'harshityadav6968@gmail.com';
 export const OPERATOR = 'Boostupp Media';
 
 export function LegalLayout({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {

@@ -81,7 +81,7 @@ export default function Privacy() {
             </div>
 
             <div className="pt-8 border-t border-white/5 text-sm">
-              <p>If you have any questions about this Privacy Policy, please contact us at boostuppmedia@gmail.com. To delete your data, see our <a className="underline" href="/data-deletion">data deletion instructions</a>.</p>
+              <p>If you have any questions about this Privacy Policy, please contact us at harshityadav6968@gmail.com. To delete your data, see our <a className="underline" href="/data-deletion">data deletion instructions</a>.</p>
             </div>
           </div>
 
