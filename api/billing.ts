@@ -59,6 +59,28 @@ async function uidFrom(req: any, admin: any) {
   }
 }
 
+/**
+ * Founding members who still exist. A founder whose sign-in was deleted in Firebase Authentication
+ * gives the seat back, so the "x of 20 left" count stays true.
+ */
+async function countFounders(db: any, admin: any) {
+  const snap = await db.collection("billing").where("plan", "==", "founder").get();
+  if (snap.empty) return 0;
+  const found = await admin.auth().getUsers(snap.docs.map((d: any) => ({ uid: d.id })));
+  const gone = new Set((found.notFound || []).map((u: any) => u.uid));
+  if (gone.size) {
+    const batch = db.batch();
+    for (const d of snap.docs) {
+      if (!gone.has(d.id)) continue;
+      batch.set(d.ref, { plan: "free", founderSeat: null, founderReleased: new Date().toISOString() }, { merge: true });
+    }
+    await batch.commit();
+  }
+  const live = snap.size - gone.size;
+  await db.doc("meta/launch").set({ founders: live }, { merge: true });
+  return live;
+}
+
 function stripe() {
   const key = process.env.STRIPE_SECRET_KEY;
   return key ? new Stripe(key) : null;
@@ -106,8 +128,8 @@ async function route(req: any, res?: any) {
 
   if (action === "launch") {
     if (!db) return send(res, 200, { claimed: null, seats: FOUNDER_SEATS });
-    const snap = await db.doc("meta/launch").get();
-    return send(res, 200, { claimed: Number(snap.get("founders") || 0), seats: FOUNDER_SEATS });
+    const claimed = await countFounders(db, admin);
+    return send(res, 200, { claimed, seats: FOUNDER_SEATS });
   }
 
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" });
@@ -201,8 +223,8 @@ async function route(req: any, res?: any) {
     if (!decoded.email_verified) return send(res, 200, { plan: "free", needsVerification: true });
     const result = await db.runTransaction(async (tx: any) => {
       const launchRef = db.doc("meta/launch");
-      const [launch, bill] = await Promise.all([tx.get(launchRef), tx.get(billRef)]);
-      const claimedNow = Number(launch.get("founders") || 0);
+      const [bill, founders] = await Promise.all([tx.get(billRef), tx.get(db.collection("billing").where("plan", "==", "founder"))]);
+      const claimedNow = founders.size;
       if (bill.get("plan") === "founder") return { plan: "founder", claimed: claimedNow };
       if (bill.get("founderChecked")) return { plan: bill.get("plan") || "free", claimed: claimedNow };
       if (claimedNow >= FOUNDER_SEATS) {
